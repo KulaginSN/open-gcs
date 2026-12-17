@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-drag (уровень 6)
+# Назначение: интерактивное перетаскивание в бюджете кадра.
+# Purpose   : interactive dragging within a frame budget.
+
+[package]
+name = "ogcs-drag"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-math.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-model.workspace = true
+ogcs-sparse.workspace = true
+ogcs-numeric.workspace = true
+ogcs-decompose.workspace = true
+ogcs-analysis.workspace = true
+ogcs-planner.workspace = true
+ogcs-branch.workspace = true
+ogcs-solver.workspace = true
+
+[features]
+default = []
+# Дополнительные проверки невязок и подписи в кадре.
+# Extra residual and signature checks inside a frame.
+debug-checks = []

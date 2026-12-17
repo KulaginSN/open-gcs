@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-viewer (уровень 8, tools/ogcs-viewer)
+# Файл   : Cargo.toml
+# Назначение: отладочный визуализатор внутренностей решения на egui: граф
+#             ограничений, жёсткие кластеры и блоки, сходимость итераций.
+# Purpose   : egui-based debug viewer of solver internals: constraint graph,
+#             rigid clusters and blocks, per-iteration convergence.
+#
+# Математика: MATH.md §13 (графы), §14 (жёсткость), §12.12 (сходимость), §20 (EPS_GUARD)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3)
+#
+# Оконный бэкенд / Window backend:
+#   В allowlist (DECISIONS.md §2) разрешён только `egui`; `eframe`/`winit`
+#   отсутствуют, поэтому окно не создаётся: UI отрисовывается во внеэкранном
+#   контексте, а отчёт печатается текстом. См. доку в src/main.rs.
+#   Only `egui` is on the allowlist (DECISIONS.md §2); `eframe`/`winit` are not,
+#   so no window is created: the UI is rendered into an off-screen context and
+#   the report is printed as text. See the docs in src/main.rs.
+
+[package]
+name = "ogcs-viewer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS debug viewer / отладочный визуализатор OGCS"
+publish = false
+
+[[bin]]
+name = "ogcs-viewer"
+path = "src/main.rs"
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-geometry = { workspace = true }
+ogcs-constraints = { workspace = true }
+ogcs-model = { workspace = true, features = ["serde"] }
+ogcs-decompose = { workspace = true }
+ogcs-diagnostics = { workspace = true }
+ogcs-serde = { workspace = true }
+ogcs-api = { workspace = true, features = ["serde"] }
+egui = { workspace = true }

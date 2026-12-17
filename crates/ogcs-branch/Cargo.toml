@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-branch (уровень 5)
+# Назначение: подпись конфигурации, выбор ближайшей ветви, детектор переворота.
+# Purpose   : configuration signature, nearest-branch choice, flip detection.
+
+[package]
+name = "ogcs-branch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-math.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-analytic.workspace = true
+# Ребро branch → numeric задано контрактом модуля (`FlipAction::Retry(RestartPolicy)`);
+# приоритет файла модуля по AGENTS.md §1 над белым списком ARCHITECTURE.md §3.
+# The branch → numeric edge is required by the module contract
+# (`FlipAction::Retry(RestartPolicy)`); module file priority per AGENTS.md §1 over
+# the whitelist of ARCHITECTURE.md §3. Цикла нет: numeric не зависит от branch.
+ogcs-numeric.workspace = true
+
+[features]
+default = []
+# Дополнительная проверка подписи и ветвей. / Extra signature and branch checks.
+debug-checks = []

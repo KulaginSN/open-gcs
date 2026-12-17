@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-kinematics (уровень 6)
+# Назначение: механизмы, приводы, движение, скорости, особые положения, трассы.
+# Purpose   : mechanisms, drivers, motion, velocities, singularities, traces.
+
+[package]
+name = "ogcs-kinematics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-math.workspace = true
+ogcs-sparse.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-expr.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-model.workspace = true
+ogcs-analysis.workspace = true
+ogcs-branch.workspace = true
+ogcs-solver.workspace = true
+
+[features]
+default = ["kinematics"]
+# Модуль механизмов. / The mechanism module.
+kinematics = []
+# Дополнительные проверки скоростей и ранга. / Extra velocity and rank checks.
+debug-checks = []

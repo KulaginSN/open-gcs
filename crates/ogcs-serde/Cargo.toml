@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-serde (сквозной, используется на уровнях 3+)
+# Файл   : Cargo.toml
+# Назначение: JSON и компактный бинарный формат модели, схема, версии, миграции, журналы.
+# Purpose   : JSON and compact binary model formats, schema, versions, migrations, journals.
+#
+# Математика: MATH.md — (формат данных, численных формул нет)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3): ogcs-core, ogcs-model.
+#
+# Допущение: Model и Journal сериализуются через serde-derive в ogcs-model
+#            (DECISIONS.md §2: «serde, serde_json — ogcs-serde, derive в model/api»,
+#            feature `serde`), поэтому feature `ogcs-model/serde` включена безусловно:
+#            иначе крейт не может ни записать, ни прочитать непрозрачные типы.
+# Assumption: Model and Journal are serialized via serde-derive in ogcs-model
+#             (DECISIONS.md §2: "serde, serde_json — ogcs-serde, derive in model/api",
+#             feature `serde`), hence `ogcs-model/serde` is enabled unconditionally:
+#             otherwise this crate can neither write nor read the opaque types.
+
+[package]
+name = "ogcs-serde"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS serialization: JSON/binary model formats, schema, versioning, migrations, journals."
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-geometry = { workspace = true }
+ogcs-constraints = { workspace = true }
+ogcs-model = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# Публичный флаг крейта (ARCHITECTURE.md §11); сериализация модели включена и без него.
+# Public crate flag (ARCHITECTURE.md §11); model serialization is enabled even without it.
+serde = ["ogcs-model/serde"]
+# Формат JSON (serde_json всегда подключён). / JSON format (serde_json is always linked).
+json = []
+# Бинарный компактный формат. / Compact binary format.
+binary = []
+# Строгая проверка каноничности бинарного полезного груза при чтении.
+# Strict canonicality check of the binary payload on read.
+debug-checks = []

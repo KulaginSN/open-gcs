@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт : ogcs-constraints (уровень 3)
+# Назначение: каталог ограничений — невязки, якобианы, DOF, вырождения, реестр.
+# Purpose   : the constraint catalogue — residuals, Jacobians, DOF, degeneracies, registry.
+#
+# Математика: MATH.md §3–§6 (невязки 2D/3D, неравенства), §11 (якобианы), §20 (константы)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3) — geometry, autodiff, expr.
+
+[package]
+name = "ogcs-constraints"
+description = "OGCS constraints: residuals, Jacobians, DOF, degeneracies, registry / Ограничения OGCS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core = { path = "../ogcs-core" }
+ogcs-math = { path = "../ogcs-math" }
+ogcs-geometry = { path = "../ogcs-geometry" }
+ogcs-autodiff = { path = "../ogcs-autodiff" }
+ogcs-expr = { path = "../ogcs-expr" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# Дополнительные проверки производных и масштабирования у потребителей.
+# Extra derivative/scaling checks at consumer side.
+debug-checks = []

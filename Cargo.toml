@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Назначение: корневой workspace — общие версии, издание, лицензия и зависимости.
+# Purpose   : the root workspace — shared versions, edition, license and dependencies.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/ogcs-core",
+    "crates/ogcs-diagnostics",
+    "crates/ogcs-math",
+    "crates/ogcs-sparse",
+    "crates/ogcs-autodiff",
+    "crates/ogcs-geometry",
+    "crates/ogcs-expr",
+    "crates/ogcs-constraints",
+    "crates/ogcs-model",
+    "crates/ogcs-serde",
+    "crates/ogcs-graph",
+    "crates/ogcs-decompose",
+    "crates/ogcs-analysis",
+    "crates/ogcs-planner",
+    "crates/ogcs-analytic",
+    "crates/ogcs-numeric",
+    "crates/ogcs-branch",
+    "crates/ogcs-solver",
+    "crates/ogcs-drag",
+    "crates/ogcs-kinematics",
+    "crates/ogcs-api",
+    "crates/ogcs-testkit",
+    "crates/ogcs-ffi-c",
+    "crates/ogcs-py",
+    "crates/ogcs-wasm",
+    "tools/ogcs-cli",
+    "tools/ogcs-replay",
+    "tools/ogcs-gen",
+    "tools/ogcs-viewer",
+    "tests",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+# Внутренние крейты (пути от корня). / Internal crates (paths from the root).
+ogcs-core = { path = "crates/ogcs-core" }
+ogcs-diagnostics = { path = "crates/ogcs-diagnostics" }
+ogcs-math = { path = "crates/ogcs-math" }
+ogcs-sparse = { path = "crates/ogcs-sparse" }
+ogcs-autodiff = { path = "crates/ogcs-autodiff" }
+ogcs-geometry = { path = "crates/ogcs-geometry" }
+ogcs-expr = { path = "crates/ogcs-expr" }
+ogcs-constraints = { path = "crates/ogcs-constraints" }
+ogcs-model = { path = "crates/ogcs-model" }
+ogcs-serde = { path = "crates/ogcs-serde" }
+ogcs-graph = { path = "crates/ogcs-graph" }
+ogcs-decompose = { path = "crates/ogcs-decompose" }
+ogcs-analysis = { path = "crates/ogcs-analysis" }
+ogcs-planner = { path = "crates/ogcs-planner" }
+ogcs-analytic = { path = "crates/ogcs-analytic" }
+ogcs-numeric = { path = "crates/ogcs-numeric" }
+ogcs-branch = { path = "crates/ogcs-branch" }
+ogcs-solver = { path = "crates/ogcs-solver" }
+ogcs-drag = { path = "crates/ogcs-drag" }
+ogcs-kinematics = { path = "crates/ogcs-kinematics" }
+ogcs-api = { path = "crates/ogcs-api", default-features = false }
+ogcs-testkit = { path = "crates/ogcs-testkit" }
+ogcs-ffi-c = { path = "crates/ogcs-ffi-c" }
+ogcs-py = { path = "crates/ogcs-py" }
+ogcs-wasm = { path = "crates/ogcs-wasm" }
+
+# no_std-совместимый вывод ошибок (core::error::Error).
+# no_std-compatible error derivation (core::error::Error).
+thiserror = { version = "2", default-features = false }
+# Inline-хранилища малых списков (без std для no_std-крейтов).
+# Inline storage for small lists (no std for the no_std crates).
+smallvec = { version = "1", default-features = false }
+# Тригонометрия в no_std. / no_std trigonometry.
+libm = "0.2"
+# Property-тесты только в dev-dependencies. / Property tests in dev-dependencies only.
+proptest = "1"
+# Наблюдаемость под feature `tracing`. / Observability behind the `tracing` feature.
+tracing = "0.1"
+# Сериализация (feature `serde`). / Serialization (feature `serde`).
+serde = "1"
+serde_json = "1"
+# Параллельные волны решателя (feature `parallel`, запрещён для WASM).
+# Parallel solver waves (feature `parallel`, forbidden for WASM).
+rayon = "1"
+# Привязка к Python (ogcs-py). / Python binding (ogcs-py).
+pyo3 = "0.30"
+# Привязка к WebAssembly (ogcs-wasm). / WebAssembly binding (ogcs-wasm).
+wasm-bindgen = "0.2"
+# Генерация заголовка C (build-dep ogcs-ffi-c). / C header generation (ogcs-ffi-c build-dep).
+cbindgen = "0.27"
+# Отладочный визуализатор (tools/ogcs-viewer). / Debug viewer (tools/ogcs-viewer).
+egui = "0.29"

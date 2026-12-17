@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт : ogcs-expr (уровень 3)
+# Назначение: пользовательские выражения и параметры — лексер, Pratt-парсер,
+#             размерностный анализ, символьное дифференцирование, упрощение,
+#             компиляция в плоский байткод, интерпретатор, граф зависимостей.
+# Purpose   : user expressions and parameters — lexer, Pratt parser, dimensional
+#             analysis, symbolic differentiation, simplification, flat-bytecode
+#             compilation, interpreter, dependency graph.
+#
+# Математика: MATH.md §1 (единицы), §11 (производные, FD-сверка), §13 (графы),
+#             §20 (константы).
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3) — ogcs-core,
+#             ogcs-math.
+
+[package]
+name = "ogcs-expr"
+description = "OGCS expressions and parameters: parsing, dimensions, symbolic diff, bytecode / Выражения и параметры OGCS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core = { path = "../ogcs-core" }
+ogcs-math = { path = "../ogcs-math" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# Дополнительные проверки размерностей и производных у потребителей.
+# Extra dimension/derivative checks at consumer side.
+debug-checks = []

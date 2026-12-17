@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-solver (уровень 6)
+# Назначение: оркестратор конвейера решения, инкрементальность, лестница стратегий,
+#             детерминированный параллелизм, частичный результат.
+# Purpose   : solution pipeline orchestrator, incrementality, strategy ladder,
+#             deterministic parallelism, partial results.
+
+[package]
+name = "ogcs-solver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-model.workspace = true
+ogcs-sparse.workspace = true
+ogcs-decompose.workspace = true
+ogcs-analysis.workspace = true
+ogcs-planner.workspace = true
+ogcs-analytic.workspace = true
+ogcs-numeric.workspace = true
+ogcs-branch.workspace = true
+ogcs-diagnostics.workspace = true
+rayon = { workspace = true, optional = true }
+
+[features]
+default = []
+# Многопоточность волн; результат побитово идентичен однопоточному.
+# Wave multithreading; the result is bitwise identical to the single-threaded one.
+parallel = ["dep:rayon"]
+# Подробная трассировка через ogcs-diagnostics. / Detailed tracing via ogcs-diagnostics.
+tracing = []
+# Дополнительные проверки сходимости и подписи. / Extra convergence and signature checks.
+debug-checks = []

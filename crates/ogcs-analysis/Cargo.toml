@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-analysis (уровень 4)
+# Назначение: анализ определённости, ранг, избыточность, MUS, вырождения, объяснения.
+# Purpose   : definiteness analysis, rank, redundancy, MUS, degeneracies, explanations.
+
+[package]
+name = "ogcs-analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-math.workspace = true
+ogcs-sparse.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-model.workspace = true
+ogcs-decompose.workspace = true
+# Ребро analysis → graph задано контрактом модуля (status_map.rs принимает
+# DmDecomposition); приоритет файла модуля по AGENTS.md §1.
+# The analysis → graph edge is required by the module contract (status_map.rs takes
+# DmDecomposition); module file priority per AGENTS.md §1.
+ogcs-graph.workspace = true
+
+[features]
+default = []
+# Дополнительные проверки согласованности анализа. / Extra analysis consistency checks.
+debug-checks = []

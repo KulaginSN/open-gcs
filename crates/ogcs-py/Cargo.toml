@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-py (уровень 8)
+# Назначение: привязки PyO3 для скриптинга, тестов и исследований.
+# Purpose   : PyO3 bindings for scripting, tests and research.
+#
+# Имя библиотеки — `ogcs`, чтобы Python импортировал модуль `ogcs`.
+# The library name is `ogcs` so that Python imports the module `ogcs`.
+# rlib добавлен для модульных тестов крейта (`cargo test -p ogcs-py`).
+# rlib is added for the crate's unit tests (`cargo test -p ogcs-py`).
+#
+# Флаг `extension-module` включается при сборке колеса (maturin), но выключен
+# по умолчанию: иначе тесты не линкуются с libpython на Unix.
+# The `extension-module` flag is enabled when building a wheel (maturin) but is off
+# by default: otherwise tests do not link against libpython on Unix.
+
+[package]
+name = "ogcs-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "ogcs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ogcs-api.workspace = true
+ogcs-core.workspace = true
+pyo3.workspace = true
+
+[features]
+default = []
+# Сборка расширения без линковки libpython. / Building the extension without linking libpython.
+extension-module = ["pyo3/extension-module"]
+# Дополнительные проверки входов. / Extra input checks.
+debug-checks = []

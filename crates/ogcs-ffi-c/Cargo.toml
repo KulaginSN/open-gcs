@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-ffi-c (уровень 8)
+# Назначение: стабильный C ABI для встраивания в САПР на C++ и C#.
+# Purpose   : stable C ABI for embedding into C++ and C# CAD hosts.
+#
+# D-022: основной путь распространения — cdylib, дополнительно staticlib.
+# D-022: the primary distribution form is cdylib, with staticlib in addition.
+# rlib добавлен для модульных тестов крейта (`cargo test -p ogcs-ffi-c`).
+# rlib is added for the crate's unit tests (`cargo test -p ogcs-ffi-c`).
+#
+# ВАЖНО / IMPORTANT: `catch_unwind` работает только при `panic = "unwind"`.
+# Профили workspace не должны ставить `panic = "abort"` для этого крейта.
+# `catch_unwind` only works with `panic = "unwind"`; workspace profiles must not
+# set `panic = "abort"` for this crate.
+
+[package]
+name = "ogcs-ffi-c"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+ogcs-api.workspace = true
+ogcs-core.workspace = true
+
+[build-dependencies]
+cbindgen.workspace = true
+
+[features]
+default = []
+# Дополнительные проверки указателей и конфигурации. / Extra pointer and config checks.
+debug-checks = []

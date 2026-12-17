@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт : ogcs-diagnostics (сквозной, базовый уровень 0)
+# Назначение: трассировка, метрики, профилирование, дампы сбоев, история итераций, отчёты.
+# Purpose   : tracing, metrics, profiling, failure dumps, iteration history, reports.
+#
+# Математика: MATH.md §19 (бюджеты/сложность), §20 (константы) — контекст наблюдаемости.
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3) — ogcs-core; tracing под feature.
+
+[package]
+name = "ogcs-diagnostics"
+description = "OGCS diagnostics: tracing, metrics, profiling, dumps, reports / Диагностика OGCS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core = { path = "../ogcs-core" }
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+tracing = ["dep:tracing"]
+debug-checks = []

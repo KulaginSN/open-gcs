@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт : ogcs-geometry (уровень 2)
+# Назначение: геометрические сущности 2D/3D, параметризации и DOF, запросы
+#             (вычисление, ближайшая точка, пересечения, ориентация), габариты.
+# Purpose   : 2D/3D geometric entities, parameterizations and DOF, queries
+#             (evaluation, closest point, intersections, orientation), bounding boxes.
+#
+# Математика: MATH.md §2 (параметризации и DOF), §7 (SO(3)/SE(3)), §8 (углы),
+#             §15 (аналитические пересечения), §16 (ориентации)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3) — ogcs-core, ogcs-math.
+
+[package]
+name = "ogcs-geometry"
+description = "OGCS geometry: 2D/3D entities, parameterizations, queries / Геометрия OGCS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core = { path = "../ogcs-core" }
+ogcs-math = { path = "../ogcs-math" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# Сплайновая геометрия: NURBS-кривые и поверхности.
+# Spline geometry: NURBS curves and surfaces.
+nurbs = []
+# Дополнительные численные проверки у потребителей.
+# Extra numerical checks at consumer side.
+debug-checks = []

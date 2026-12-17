@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-wasm (уровень 8)
+# Файл   : Cargo.toml
+# Назначение: привязка WebAssembly для веб-САПР: сессия, решение, перетаскивание,
+#             обмен моделью через JSON.
+# Purpose   : WebAssembly binding for web CAD: session, solving, dragging,
+#             model exchange via JSON.
+#
+# Математика: MATH.md §1 (единицы и допуски), §2 (DOF), §4 (Distance), §19 (интерактив)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3)
+#
+# Однопоточность / Single-threaded:
+#   `default-features = false` у ogcs-api исключает feature `parallel` и rayon.
+#   Собственных feature-флагов крейт не объявляет: включить `parallel` отсюда
+#   невозможно. Сборка: cargo build -p ogcs-wasm --target wasm32-unknown-unknown
+#   --no-default-features
+#   `default-features = false` on ogcs-api excludes the `parallel` feature and
+#   rayon. The crate declares no features of its own, so `parallel` cannot be
+#   enabled from here. Build: cargo build -p ogcs-wasm --target
+#   wasm32-unknown-unknown --no-default-features
+
+[package]
+name = "ogcs-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS WebAssembly binding / привязка WebAssembly для OGCS"
+
+[lib]
+# cdylib — для wasm-pack/wasm-bindgen, rlib — для модульных тестов на хосте.
+# cdylib for wasm-pack/wasm-bindgen, rlib for host-side unit tests.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-api = { workspace = true, default-features = false, features = ["serde"] }
+ogcs-serde = { workspace = true }
+wasm-bindgen = { workspace = true }

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-gen (уровень 8, tools/ogcs-gen)
+# Файл   : tools/ogcs-gen/Cargo.toml
+# Назначение: генератор синтетических нагрузочных моделей для бенчмарков и корпуса.
+# Purpose   : generator of synthetic workload models for benchmarks and the corpus.
+#
+# Математика: MATH.md §1, §2, §4–§5, §14–§15, §20 — см. шапку src/main.rs.
+# Математика: MATH.md §1, §2, §4–§5, §14–§15, §20 — see the header of src/main.rs.
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3)
+# Dependencies: lower levels only (see ARCHITECTURE.md §3)
+
+[package]
+name = "ogcs-gen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ogcs-gen"
+path = "src/main.rs"
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-geometry = { workspace = true }
+ogcs-constraints = { workspace = true }
+ogcs-model = { workspace = true }
+ogcs-serde = { workspace = true }
+ogcs-api = { workspace = true }

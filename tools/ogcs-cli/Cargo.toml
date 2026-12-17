@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-cli (уровень 8, tools)
+# Назначение: консольный инструмент решения, анализа, бенчмарка и конвертации моделей.
+# Purpose   : CLI tool for solving, analyzing, benchmarking and converting models.
+
+[package]
+name = "ogcs-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "OGCS command-line interface / Консольный интерфейс OGCS"
+publish = false
+
+[[bin]]
+name = "ogcs-cli"
+path = "src/main.rs"
+
+[dependencies]
+ogcs-core = { path = "../../crates/ogcs-core" }
+ogcs-api = { path = "../../crates/ogcs-api" }
+ogcs-serde = { path = "../../crates/ogcs-serde" }
+ogcs-diagnostics = { path = "../../crates/ogcs-diagnostics" }
+
+[features]
+default = ["parallel", "serde"]
+parallel = ["ogcs-api/parallel"]
+serde = ["ogcs-serde/json", "ogcs-serde/binary"]
+tracing = ["ogcs-diagnostics/tracing"]

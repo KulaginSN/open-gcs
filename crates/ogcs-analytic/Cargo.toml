@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-analytic (уровень 5)
+# Назначение: замкнутые формы 2D/3D, сопоставление шаблонов, перечисление ветвей.
+# Purpose   : closed-form 2D/3D solvers, pattern matching, branch enumeration.
+
+[package]
+name = "ogcs-analytic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-math.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-model.workspace = true
+ogcs-decompose.workspace = true
+
+[features]
+default = []
+# Интервальная/дополнительная верификация корней. / Interval and extra root verification.
+debug-checks = []

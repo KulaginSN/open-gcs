@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="680"
+     height="160"
+     viewBox="0 0 680 160"
+     fill="none"
+     role="img"
+     aria-labelledby="title desc">
+
+  <title id="title">OGCS</title>
+  <desc id="desc">
+    Geometric constraint solver logo.
+    A circle and a tangent line with a constraint point.
+  </desc>
+
+  <!-- Geometric symbol -->
+  <g id="symbol">
+
+    <!-- Background -->
+    <rect width="160"
+          height="160"
+          rx="36"
+          fill="#10213C"/>
+
+    <!-- Construction geometry -->
+    <g transform="translate(66 66) rotate(-45)">
+
+      <!-- Circle -->
+      <circle cx="0"
+              cy="0"
+              r="42"
+              stroke="#F4F8FF"
+              stroke-width="12"/>
+
+      <!-- Construction radius -->
+      <path d="M0 0 V42"
+            stroke="#8299B8"
+            stroke-width="3.5"
+            stroke-dasharray="5 5"
+            stroke-linecap="round"/>
+
+      <!-- Tangent -->
+      <path d="M-55 42 H55"
+            stroke="#2DE2B5"
+            stroke-width="12"
+            stroke-linecap="round"/>
+
+      <!-- Circle center -->
+      <circle cx="0"
+              cy="0"
+              r="6"
+              fill="#2DE2B5"/>
+
+      <!-- Tangency constraint -->
+      <circle cx="0"
+              cy="42"
+              r="10"
+              fill="#FFFFFF"
+              stroke="#10213C"
+              stroke-width="5"/>
+
+    </g>
+  </g>
+
+  <!-- Custom geometric wordmark -->
+  <g id="wordmark"
+     stroke="#10213C"
+     stroke-width="19"
+     stroke-linecap="butt"
+     stroke-linejoin="round">
+
+    <!-- O -->
+    <rect x="212"
+          y="35"
+          width="84"
+          height="90"
+          rx="39"/>
+
+    <!-- G -->
+    <path d="
+      M414 53
+      C407 41 395 35 377 35
+      C351 35 335 51 335 77
+      V83
+      C335 109 351 125 377 125
+      C394 125 407 119 417 110
+      V84
+      H381
+    "/>
+
+    <!-- C -->
+    <path d="
+      M536 54
+      C528 42 516 35 499 35
+      C473 35 457 52 457 77
+      V83
+      C457 108 473 125 499 125
+      C516 125 528 118 536 106
+    "/>
+
+    <!-- S -->
+    <path d="
+      M650 48
+      C640 39 627 35 610 35
+      C588 35 575 44 575 59
+      C575 74 587 78 612 80
+      C638 82 651 87 651 102
+      C651 117 637 125 614 125
+      C596 125 581 119 571 109
+    "/>
+
+  </g>
+</svg>

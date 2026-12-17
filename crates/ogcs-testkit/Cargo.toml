@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-testkit (уровень 8)
+# Файл   : Cargo.toml
+# Назначение: тестовая инфраструктура: генераторы proptest, фикстуры, оракул
+#             повышенной точности, метаморфные преобразования, эталоны, проверки.
+# Purpose   : test infrastructure: proptest generators, fixtures, high-precision
+#             oracle, metamorphic transforms, goldens, assertions.
+#
+# Математика: MATH.md §1, §4, §8, §9, §11, §15, §20
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3), ребро testkit -> api.
+#
+# Отклонение / Deviation:
+#   proptest — обычная зависимость, а не dev-dependency: контракт модуля публикует
+#   `impl Strategy<Value = Model>` в публичном API, поэтому тип обязан быть доступен
+#   потребителям крейта. Крейт тестовый и в продуктивную сборку не линкуется.
+#   proptest is a normal dependency, not a dev-dependency: the module contract
+#   exposes `impl Strategy<Value = Model>` in the public API, so the type must be
+#   visible to consumers. This crate is test-only and is never linked into production.
+
+[package]
+name = "ogcs-testkit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS test infrastructure / тестовая инфраструктура OGCS"
+publish = false
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-math = { workspace = true }
+ogcs-autodiff = { workspace = true }
+ogcs-geometry = { workspace = true }
+ogcs-constraints = { workspace = true }
+ogcs-model = { workspace = true }
+ogcs-branch = { workspace = true }
+ogcs-solver = { workspace = true }
+ogcs-api = { workspace = true }
+proptest = { workspace = true }

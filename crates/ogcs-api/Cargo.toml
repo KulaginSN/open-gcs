@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-api (уровень 7)
+# Файл   : Cargo.toml
+# Назначение: единственный публичный интерфейс решателя для встраивающей САПР.
+# Purpose   : the single public solver interface for an embedding CAD application.
+#
+# Математика: MATH.md §1 (конверсия единиц на границе API), §6 (приоритеты), §12 (методы)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3)
+#
+# Допущение: контракты model/solver/analysis/drag/kinematics/diagnostics не раскрыты во
+#            входных данных; используется минимальный набор их методов, перечисленный
+#            в шапке src/lib.rs. Все вызовы к ним сосредоточены в тонких адаптерах.
+# Assumption: the model/solver/analysis/drag/kinematics/diagnostics contracts are not
+#             exposed in the input; a minimal method set is used, listed in src/lib.rs.
+#             All calls to them are concentrated in thin adapters.
+
+[package]
+name = "ogcs-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS public API: session, builders, handles, transactions, queries, drag, mechanisms."
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-math = { workspace = true }
+ogcs-geometry = { workspace = true }
+ogcs-constraints = { workspace = true }
+ogcs-model = { workspace = true }
+ogcs-analysis = { workspace = true }
+ogcs-solver = { workspace = true }
+ogcs-drag = { workspace = true }
+ogcs-kinematics = { workspace = true }
+ogcs-diagnostics = { workspace = true }
+ogcs-serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# Параллельные волны решателя; результат побитово идентичен однопоточному.
+# Parallel solver waves; the result is bitwise identical to the single-thread branch.
+parallel = ["ogcs-solver/parallel"]
+# Сериализация модели через сквозной крейт. / Model serialization via the cross-cutting crate.
+serde = ["dep:ogcs-serde"]
+# Подробная трассировка. / Detailed tracing.
+tracing = ["ogcs-diagnostics/tracing"]
+# Дополнительные проверки построителей. / Extra builder validation.
+debug-checks = []

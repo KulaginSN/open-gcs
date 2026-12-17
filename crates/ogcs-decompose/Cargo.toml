@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+# Крейт : ogcs-decompose (уровень 4)
+# Назначение: структурная и геометрическая декомпозиция задачи на минимальные блоки.
+# Purpose   : structural and geometric decomposition of the problem into minimal blocks.
+
+[package]
+name = "ogcs-decompose"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogcs-core.workspace = true
+ogcs-math.workspace = true
+ogcs-autodiff.workspace = true
+ogcs-geometry.workspace = true
+ogcs-constraints.workspace = true
+ogcs-model.workspace = true
+ogcs-graph.workspace = true
+
+[features]
+default = []
+# Дополнительные внутренние проверки согласованности декомпозиции.
+# Extra internal consistency checks of the decomposition.
+debug-checks = []

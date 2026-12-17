@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-planner (уровень 4)
+# Файл   : Cargo.toml
+# Назначение: планировщик решения — DAG шагов, выбор метода, оценка стоимости,
+#             параллельные волны, кэш плана, частичное перепланирование.
+# Purpose   : solve planner — step DAG, method selection, cost estimation,
+#             parallel waves, plan cache, partial replanning.
+#
+# Математика: MATH.md §12 (методы), §19 (сложность), §20 (константы)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3)
+
+[package]
+name = "ogcs-planner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS planner: step DAG, method ladder, cost model, waves, plan cache."
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-math = { workspace = true }
+ogcs-constraints = { workspace = true }
+ogcs-model = { workspace = true }
+# Ребро planner -> analysis (ARCHITECTURE.md §3): уровень анализа supplying DofReport.
+# The planner -> analysis edge (ARCHITECTURE.md §3): analysis level supplying DofReport.
+ogcs-analysis = { workspace = true }
+# Типы Subsystem/Decomposition принадлежат decompose; planner — их потребитель
+# (ARCHITECTURE.md §4). Ребро требуется контрактом файла модуля.
+# Subsystem/Decomposition types are owned by decompose; planner is their consumer
+# (ARCHITECTURE.md §4). The edge is required by the module file contract.
+ogcs-decompose = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# Распределение шагов по потокам; волны и результат побитово идентичны однопоточной ветви.
+# Lane assignment of steps; waves and results are bitwise identical to the single-thread branch.
+parallel = []
+# Дополнительные проверки топологичности волн. / Extra topological checks of the waves.
+debug-checks = []

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт : ogcs-core (уровень 0)
+# Назначение: общий словарь проекта — ID, арены, допуски, единицы, ошибки,
+#             статусы, бюджеты, детерминированные контейнеры; no_std + alloc.
+# Purpose   : shared project vocabulary — IDs, arenas, tolerances, units, errors,
+#             statuses, budgets, deterministic containers; no_std + alloc.
+#
+# Математика: MATH.md §1 (допуски), §20 (константы)
+# Зависимости: уровень 0 — крейтов проекта нет; alloc, thiserror, smallvec, libm.
+
+[package]
+name = "ogcs-core"
+description = "OGCS core: typed IDs, arenas, tolerances, units, errors, budgets / Ядро OGCS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# thiserror 2.x нужен для no_std (core::error::Error) / thiserror 2.x is required for no_std.
+thiserror = { workspace = true, default-features = false }
+smallvec = { workspace = true, default-features = false }
+# Тригонометрия в no_std; крейт всегда no_std / Trigonometry in no_std; the crate is always no_std.
+libm = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []

@@ -1,0 +1,10 @@
+kind,entities,constraints,file,runs,mean_us,median_us,min_us,max_us
+sketch2d,50,66,/home/ksn/open-gcs/bench/data/sketch2d-50/model.json,5,5130,4972,4638,6202
+sketch2d,200,266,/home/ksn/open-gcs/bench/data/sketch2d-200/model.json,5,17120,17098,16509,17838
+sketch2d,1000,1333,/home/ksn/open-gcs/bench/data/sketch2d-1000/model.json,5,572341,570534,557648,595318
+assembly3d,50,66,/home/ksn/open-gcs/bench/data/assembly3d-50/model.json,5,11469,11465,11235,11614
+assembly3d,200,266,/home/ksn/open-gcs/bench/data/assembly3d-200/model.json,5,29977,30168,29119,30363
+assembly3d,1000,1333,/home/ksn/open-gcs/bench/data/assembly3d-1000/model.json,5,185211,181756,180163,199154
+pathological,50,66,/home/ksn/open-gcs/bench/data/pathological-50/model.json,5,3271,3185,2997,3632
+pathological,200,266,/home/ksn/open-gcs/bench/data/pathological-200/model.json,5,25891,25176,24975,27809
+pathological,1000,1333,/home/ksn/open-gcs/bench/data/pathological-1000/model.json,5,100492,100723,99208,102184

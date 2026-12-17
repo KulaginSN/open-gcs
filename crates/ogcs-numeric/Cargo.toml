@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# OGCS — Open Geometry Constraint Solver
+#
+# Крейт  : ogcs-numeric (уровень 5)
+# Файл   : Cargo.toml
+# Назначение: численные решатели неприводимых нелинейных блоков.
+# Purpose   : numerical solvers for irreducible nonlinear blocks.
+#
+# Математика: MATH.md §12 (нелинейные методы), §9–§10 (линейная алгебра), §20 (константы)
+# Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3)
+#
+# Допущение: контракты ogcs-sparse/ogcs-constraints не раскрыты во входных данных,
+#            поэтому используется минимальный набор их публичных полей и методов,
+#            перечисленный в шапках src/workspace.rs и src/linear.rs.
+# Assumption: the ogcs-sparse/ogcs-constraints contracts are not exposed in the input,
+#             so a minimal set of their public fields and methods is used, listed in the
+#             headers of src/workspace.rs and src/linear.rs.
+
+[package]
+name = "ogcs-numeric"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OGCS numerical solvers: Newton, GN, LM, Dogleg, minimum-norm, quasi-Newton, constraints, homotopy."
+
+[dependencies]
+ogcs-core = { workspace = true }
+ogcs-sparse = { workspace = true }
+ogcs-autodiff = { workspace = true }
+ogcs-constraints = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[features]
+default = []
+# FD-сверка якобиана при сборке (ARCHITECTURE.md §11). / FD Jacobian cross-check on assembly.
+debug-checks = []
