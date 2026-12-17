@@ -44,23 +44,30 @@ done
 mkdir -p "$DATA" "$RESULTS"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$RESULTS/bench-$STAMP.csv"
-echo "kind,entities,constraints,file,runs,mean_us,median_us,min_us,max_us" > "$OUT"
+echo "kind,entities,constraints,file,runs,mean_us,median_us,min_us,max_us,status" > "$OUT"
 
 for kind in $KINDS; do
     for n in $SIZES; do
-        # Число ограничений ~ 4/3 от числа сущностей; фиксированный seed для воспроизводимости.
-        # Constraints ≈ 4/3 of entities; fixed seed for reproducibility.
-        c=$(( n * 4 / 3 ))
+        # Число ограничений = число узлов (2n/3): каждый узел закреплён, отрезки привязаны.
+        # Constraints = number of nodes (2n/3): each node is anchored, lines are bound.
+        # Фиксированный seed для воспроизводимости. / Fixed seed for reproducibility.
+        c=$(( n * 2 / 3 ))
         dir="$DATA/$kind-$n"
         mkdir -p "$dir"
         model="$dir/model.json"
         "$BIN/ogcs-gen" --kind "$kind" --entities "$n" --constraints "$c" --seed 1 --out "$model"
 
+        # Статус решения: Solved / PartiallySolved / Timeout. Время при частичном решении
+        # не отражает полное решение, поэтому статус пишется в CSV рядом с временем.
+        # Solve status; timings of partial solves do not reflect a full solve, so the
+        # status is recorded next to the timings.
+        status="$("$BIN/ogcs-cli" solve "$model" 2>/dev/null | grep -o 'status: [A-Za-z]*' | head -n 1 | sed 's/status: //' || true)"
+
         # ogcs-cli bench печатает строку CSV на файл; пропускаем заголовок.
         # ogcs-cli bench prints one CSV row per file; skip its header.
         "$BIN/ogcs-cli" bench "$dir" --repeat "$REPEAT" \
             | tail -n +2 \
-            | sed "s|^|$kind,$n,$c,|" >> "$OUT"
+            | sed "s|^|$kind,$n,$c,|; s|\$|,${status:-unknown}|" >> "$OUT"
     done
 done
 

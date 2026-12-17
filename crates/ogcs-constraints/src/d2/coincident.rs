@@ -139,6 +139,17 @@ impl Constraint for Coincident2 {
     fn dof_removed(&self) -> usize {
         2
     }
+    /// Селектор конца хранится в `fix_targets`, чтобы переживать сериализацию:
+    /// `[]` — точка–точка, `[0.0]` — начало, `[1.0]` — конец.
+    /// The endpoint selector is kept in `fix_targets` so it survives serialization:
+    /// `[]` — point–point, `[0.0]` — start, `[1.0]` — end.
+    fn fix_targets(&self) -> &[f64] {
+        match self.end {
+            None => &[],
+            Some(LineEnd::Start) => &[0.0],
+            Some(LineEnd::End) => &[1.0],
+        }
+    }
 }
 
 /// Точка на кривой: знаковое расстояние до прямой или окружности, 1 невязка.

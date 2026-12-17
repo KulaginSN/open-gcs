@@ -1,2 +1,4 @@
 # Артефакты сборки Cargo / Cargo build artifacts
 /target/
+# Сгенерированные бенчмарк-модели (воспроизводятся bench/run.sh) / Generated benchmark models (reproduced by bench/run.sh)
+/bench/data/

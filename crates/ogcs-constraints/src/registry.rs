@@ -167,6 +167,18 @@ fn expected_arity(kind: ConstraintKind) -> usize {
     }
 }
 
+/// Совпадение из аргументов: пустые `targets` — точка–точка, `[0.0]`/`[1.0]` — конец отрезка.
+/// Coincidence from arguments: empty `targets` — point–point, `[0.0]`/`[1.0]` — line endpoint.
+fn coincident_from_targets(e: &[EntityId], targets: &[f64]) -> Result<d2::coincident::Coincident2> {
+    use d2::coincident::{Coincident2, LineEnd};
+    match targets {
+        [] => Ok(Coincident2::new(e[0], e[1])),
+        [t] if *t == 0.0 => Ok(Coincident2::at_line_end(e[0], e[1], LineEnd::Start)),
+        [t] if *t == 1.0 => Ok(Coincident2::at_line_end(e[0], e[1], LineEnd::End)),
+        _ => Err(Error::InvalidModel("coincident: unsupported endpoint selector")),
+    }
+}
+
 impl ConstraintFactory for BuiltinFactory {
     fn kind(&self) -> ConstraintKind {
         self.kind
@@ -179,7 +191,7 @@ impl ConstraintFactory for BuiltinFactory {
         }
         let value = || args.value.ok_or(Error::InvalidModel("constraint value missing"));
         let c: Box<dyn Constraint> = match self.kind {
-            ConstraintKind::Coincident => Box::new(d2::coincident::Coincident2::new(e[0], e[1])),
+            ConstraintKind::Coincident => Box::new(coincident_from_targets(e, &args.targets)?),
             ConstraintKind::Distance => {
                 Box::new(d2::distance::Distance2::new(e[0], e[1], d2::distance::Value::Const(value()?)))
             }

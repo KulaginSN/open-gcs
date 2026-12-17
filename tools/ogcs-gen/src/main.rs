@@ -29,6 +29,8 @@
 
 use std::io::Write;
 
+use ogcs_constraints::d2::coincident::{Coincident2, LineEnd};
+use ogcs_constraints::d2::fix::{Fix2, FixMode};
 use ogcs_constraints::ConstraintKind;
 use ogcs_core::{Error, Result, Tolerances};
 use ogcs_geometry::EntityKind;
@@ -633,6 +635,10 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
         return Ok(());
     }
     let (n_points, n_lines) = split_entities(n);
+    // Опорные фиксации узлов: не больше числа точек. / Anchoring fixes: at most one per point.
+    let fixed = m.min(n_points);
+    // Остаток сверх фиксаций идёт в переопределяющую схему. / The rest goes to the over-constraining schedule.
+    let extra = m - fixed;
     let cols = grid_cols(n_points);
     let rows = grid_rows(n_points, cols);
 
@@ -648,8 +654,14 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
         buf.clear();
         buf.push(x);
         buf.push(y);
-        point_ids.push(model.add_entity(EntityKind::Point, &buf)?);
+        let pid = model.add_entity(EntityKind::Point, &buf)?;
+        point_ids.push(pid);
         point_xy.push([x, y]);
+        if k < fixed {
+            // Опорная фиксация в узле решётки (2 DOF) / Anchoring fix at the lattice node (2 DOF).
+            let target = [(col as f64) * SKETCH_STEP, (row as f64) * SKETCH_STEP];
+            model.add_constraint_obj(Box::new(Fix2::new(pid, FixMode::Full, &target)));
+        }
     }
 
     let scale = diagonal_2d(&point_xy);
@@ -683,13 +695,26 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
         let len = dir[0].hypot(dir[1]);
         buf.clear();
         buf.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1]]);
-        line_ids.push(model.add_entity(EntityKind::Line, &buf)?);
+        let lid = model.add_entity(EntityKind::Line, &buf)?;
+        line_ids.push(lid);
+        // Концы отрезка привязаны к его точкам: 4 DOF отрезка снимаются.
+        // Line endpoints are bound to their points: the line's 4 DOF are removed.
+        model.add_constraint_obj(Box::new(Coincident2::at_line_end(
+            at(&point_ids, a)?,
+            lid,
+            LineEnd::Start,
+        )));
+        model.add_constraint_obj(Box::new(Coincident2::at_line_end(
+            at(&point_ids, b)?,
+            lid,
+            LineEnd::End,
+        )));
         lines.push(LineRec { a, b, horizontal, len, dir });
     }
 
     if lines.is_empty() {
         if point_ids.len() >= MIN_POINTS {
-            for i in 0..m {
+            for i in 0..extra {
                 let a = i % point_ids.len();
                 let b = i.saturating_add(1) % point_ids.len();
                 if a == b {
@@ -706,7 +731,7 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
         return Ok(());
     }
 
-    for i in 0..m {
+    for i in 0..extra {
         let j = i % lines.len();
         let k = i.saturating_add(1) % lines.len();
         let lj = at(&lines, j)?;

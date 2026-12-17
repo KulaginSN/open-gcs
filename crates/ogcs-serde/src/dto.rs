@@ -656,6 +656,21 @@ mod tests {
     }
 
     #[test]
+    fn model_dto_preserves_line_end_selector() {
+        use ogcs_constraints::d2::coincident::{Coincident2, LineEnd};
+        use ogcs_geometry::Line2;
+        let mut m = Model::new();
+        let p = m.add_entity_obj(Box::new(Point2), &[4.0, 1.0]);
+        let l = m.add_entity_obj(Box::new(Line2::default()), &[0.0, 0.0, 4.0, 0.0]);
+        m.add_constraint_obj(Box::new(Coincident2::at_line_end(p, l, LineEnd::End)));
+        let back = ModelDto::from_model(&m).expect("dto").into_model().expect("model");
+        let cid = back.constraint_ids().next().expect("constraint");
+        let con = back.constraint(cid).expect("lookup");
+        assert_eq!(con.fix_targets(), &[1.0]);
+        assert_eq!(con.entities(), &[p, l]);
+    }
+
+    #[test]
     fn model_dto_keeps_version() {
         let m = two_points();
         assert_eq!(m.version, 3);
