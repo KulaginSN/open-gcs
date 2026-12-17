@@ -50,6 +50,9 @@ pub struct SolveCtx<'a> {
     pub tol: Tolerances,
     /// Текущее состояние параметров. / Current parameter state.
     pub x: Vec<f64>,
+    /// Эталонное состояние для подписи «до» (`None` — стартовое состояние).
+    /// Reference state for the "before" signature (`None` — the start state).
+    pub reference: Option<Vec<f64>>,
     /// Декомпозиция, если получена. / Decomposition, if available.
     pub dec: Option<Arc<Decomposition>>,
     /// План, если получен. / Plan, if available.
@@ -131,10 +134,7 @@ impl Pipeline {
                 Box::new(crate::analyze_stage::Analyze),
                 Box::new(crate::decompose_stage::Decompose),
                 Box::new(crate::plan_stage::PlanStage),
-                Box::new(ExecuteConfigured {
-                    settings,
-                    token,
-                }),
+                Box::new(ExecuteConfigured { settings, token }),
                 Box::new(VerifyStage { verify_branches }),
                 Box::new(ReportStage),
             ],
@@ -173,7 +173,10 @@ impl Pipeline {
 /// соблюдается лимит итераций `Budget::max_iters`.
 /// `MATH.md` §20: `BUDGET_CHECK_EVERY`; time is unavailable without a `Clock` in the
 /// contract, the `Budget::max_iters` limit is enforced.
+#[allow(clippy::manual_is_multiple_of)]
 pub(crate) fn check_budget(b: &Budget, it: u32) -> Result<()> {
+    // MSRV 1.80: `u32::is_multiple_of` стабилизирован только в 1.87.
+    // MSRV 1.80: `u32::is_multiple_of` is only stable since 1.87.
     if it % BUDGET_CHECK_EVERY == 0 && u64::from(it) >= b.max_iters as u64 {
         return Err(Error::BudgetExceeded);
     }
@@ -201,9 +204,11 @@ impl Stage for VerifyStage {
     fn run(&self, ctx: &mut SolveCtx) -> Result<StageOutcome> {
         let report = crate::verify_stage::verify_with(ctx, self.verify_branches)?;
         if !report.ok {
-            let timeout = ctx.result.blocks.iter().any(|b| {
-                matches!(b.status, SolveStatus::Timeout)
-            });
+            let timeout = ctx
+                .result
+                .blocks
+                .iter()
+                .any(|b| matches!(b.status, SolveStatus::Timeout));
             ctx.result.status = if timeout {
                 SolveStatus::Timeout
             } else {
@@ -226,8 +231,7 @@ impl Stage for ReportStage {
     fn run(&self, ctx: &mut SolveCtx) -> Result<StageOutcome> {
         ctx.result.x.clear();
         ctx.result.x.extend_from_slice(&ctx.x);
-        ctx.result.signature =
-            crate::verify_stage::signature_of(&ctx.model, &ctx.layout, &ctx.x)?;
+        ctx.result.signature = crate::verify_stage::signature_of(&ctx.model, &ctx.layout, &ctx.x)?;
         let mut status = SolveStatus::Solved;
         for b in ctx.result.blocks.iter() {
             if matches!(b.status, SolveStatus::Timeout) {
@@ -264,7 +268,11 @@ impl Stage for ExecuteConfigured {
     fn run(&self, ctx: &mut SolveCtx) -> Result<StageOutcome> {
         let plan = match ctx.plan.as_ref() {
             Some(p) => Arc::clone(p),
-            None => return Ok(StageOutcome::Abort(Error::InvalidModel("solver: plan is missing"))),
+            None => {
+                return Ok(StageOutcome::Abort(Error::InvalidModel(
+                    "solver: plan is missing",
+                )))
+            }
         };
         crate::parallel::execute_waves_inner(
             &plan,

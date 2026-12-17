@@ -36,7 +36,11 @@ pub struct Concentric2 {
 impl Concentric2 {
     /// Создаёт концентричность. / Creates a concentricity constraint.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 }
 

@@ -149,7 +149,9 @@ impl<'a> AssemblyBuilder<'a> {
         if check_finite(ratio, "api: non-finite gear ratio").is_err() || ratio == 0.0 {
             record_err(
                 self.error,
-                Err(Error::InvalidModel("api: gear ratio must be finite and non-zero")),
+                Err(Error::InvalidModel(
+                    "api: gear ratio must be finite and non-zero",
+                )),
             );
             k = 1.0;
         }

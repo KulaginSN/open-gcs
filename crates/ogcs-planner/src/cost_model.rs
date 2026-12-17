@@ -180,9 +180,7 @@ fn numeric_flops(method: Method, info: &BlockInfo) -> u64 {
     };
     let per_iter = jac.saturating_add(gram).saturating_add(factor);
     match method {
-        Method::Newton => {
-            u64::from(NEWTON_MAX_ITERS).saturating_mul(jac.saturating_add(factor))
-        }
+        Method::Newton => u64::from(NEWTON_MAX_ITERS).saturating_mul(jac.saturating_add(factor)),
         Method::Dogleg | Method::LevenbergMarquardt => {
             u64::from(LM_MAX_ITERS).saturating_mul(per_iter)
         }

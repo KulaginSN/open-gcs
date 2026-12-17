@@ -77,7 +77,12 @@ pub struct Tangent3 {
 impl Tangent3 {
     /// Создаёт ограничение касания. / Creates a tangency constraint.
     pub fn new(a: EntityId, b: EntityId, side: TangentSide) -> Self {
-        Self { a, b, side, ents: [a, b] }
+        Self {
+            a,
+            b,
+            side,
+            ents: [a, b],
+        }
     }
 
     /// Центры и радиусы двух сфер. / The centres and radii of the two spheres.
@@ -122,7 +127,11 @@ impl Constraint for Tangent3 {
         let (ca, _ra, cb, _rb) = self.parts(ctx);
         let diff = ca - cb;
         let len = diff.norm();
-        let w = if len > EPS_GUARD { diff * (1.0 / len) } else { Vec3::default() };
+        let w = if len > EPS_GUARD {
+            diff * (1.0 / len)
+        } else {
+            Vec3::default()
+        };
         let sg = side_sign(self.side);
         let vars = collect_vars(ctx, &[(self.a, SPHERE_PARAMS), (self.b, SPHERE_PARAMS)]);
         let ncols = vars.len();
@@ -177,7 +186,11 @@ mod tests {
 
     #[test]
     fn tangent3_counts_match_math_table() {
-        let c = Tangent3::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1), TangentSide::External);
+        let c = Tangent3::new(
+            crate::testutil::eid_at(0),
+            crate::testutil::eid_at(1),
+            TangentSide::External,
+        );
         assert_eq!(c.residual_count(), 1);
         assert_eq!(c.dof_removed(), 1);
     }

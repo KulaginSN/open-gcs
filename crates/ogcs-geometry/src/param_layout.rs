@@ -166,9 +166,7 @@ impl ParamLayout {
     /// Стабильная сортировка по индексу `EntityId`; порядок переменных внутри
     /// сущности сохраняется. / Stable sort by `EntityId` index; the variable order
     /// within an entity is preserved.
-    pub fn from_var_ids<'a>(
-        items: impl Iterator<Item = (EntityId, &'a [VarId])>,
-    ) -> Self {
+    pub fn from_var_ids<'a>(items: impl Iterator<Item = (EntityId, &'a [VarId])>) -> Self {
         let mut items: Vec<(EntityId, &'a [VarId])> = items.collect();
         items.sort_by(|a, b| a.0.index().cmp(&b.0.index()));
 
@@ -400,7 +398,8 @@ mod tests {
     }
 
     #[test]
-    fn layout_sparse_indices_keep_zero_counts() {        let id = ids(3);
+    fn layout_sparse_indices_keep_zero_counts() {
+        let id = ids(3);
         let entities: Vec<(EntityId, &dyn Entity)> = vec![(id[0], &Point2), (id[2], &Circle2)];
         let l = ParamLayout::build(entities.into_iter());
         assert_eq!(l.total_vars(), 5);

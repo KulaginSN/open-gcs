@@ -196,6 +196,28 @@ pub trait Constraint: Send + Sync {
     fn arity(&self) -> usize;
     /// Сущности-операнды в порядке вызова. / The operand entities in call order.
     fn entities(&self) -> &[EntityId];
+    /// Переменные, от которых фактически зависит ограничение.
+    /// Variables the constraint actually depends on.
+    ///
+    /// # Математика / Math
+    /// По умолчанию — все переменные сущностей-операндов; ограничения с
+    /// селектором или частичной фиксацией переопределяют набор и не создают
+    /// фиктивных связей в графе зависимостей.
+    /// By default — all variables of the operand entities; constraints with a
+    /// selector or partial fixing override the set and create no spurious edges
+    /// in the dependency graph.
+    fn dependency_vars(&self, layout: &ParamLayout) -> Vec<VarId> {
+        let mut vars = Vec::new();
+        for &e in self.entities() {
+            let count = layout.range(e).len();
+            for v in entity_vars(layout, e, count) {
+                if !vars.contains(&v) {
+                    vars.push(v);
+                }
+            }
+        }
+        vars
+    }
     /// Число скалярных невязок. / The number of scalar residuals.
     fn residual_count(&self) -> usize;
     /// Заполняет `out` значениями невязок. / Fills `out` with residual values.
@@ -255,10 +277,14 @@ pub trait Constraint: Send + Sync {
     /// `InvalidModel` для ограничения без изменяемого размерного значения.
     /// `InvalidModel` for a constraint without an editable dimension value.
     fn bind_param(&mut self, _param: ogcs_core::ParamId) -> ogcs_core::Result<()> {
-        Err(ogcs_core::Error::InvalidModel("constraint has no parametric dimension"))
+        Err(ogcs_core::Error::InvalidModel(
+            "constraint has no parametric dimension",
+        ))
     }
     fn set_dimension(&mut self, _value: f64) -> ogcs_core::Result<()> {
-        Err(ogcs_core::Error::InvalidModel("constraint value is not settable"))
+        Err(ogcs_core::Error::InvalidModel(
+            "constraint value is not settable",
+        ))
     }
 }
 

@@ -16,8 +16,8 @@
 // source of analytic hints; without it patterns cannot be derived
 // (module contract priority, AGENTS.md §1; request to the ogcs-graph owner).
 
-use ogcs_core::{Ids, Result};
 use ogcs_constraints::AnalyticPattern;
+use ogcs_core::{Ids, Result};
 use ogcs_model::Model;
 
 use crate::structural::{entity_components, model_graph_incidence};

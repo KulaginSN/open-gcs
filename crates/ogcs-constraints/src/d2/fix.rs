@@ -9,7 +9,8 @@
 // Математика: MATH.md §4 — Fix: `x − x_fixed`, по режиму, производная I.
 // Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3).
 
-use ogcs_core::{EntityId, Result, SmallVec};
+use ogcs_core::{EntityId, Result, SmallVec, VarId};
+use ogcs_geometry::ParamLayout;
 
 use crate::constraint::{AnalyticPattern, Constraint, ConstraintKind, EvalCtx};
 use crate::degeneracy::Degeneracy;
@@ -72,7 +73,12 @@ impl Fix2 {
     /// Создаёт фиксацию с захватом целевых значений.
     /// Creates the fix, capturing the target values.
     pub fn new(entity: EntityId, mode: FixMode, targets: &[f64]) -> Self {
-        Self { entity, mode, targets: targets.iter().copied().collect(), ents: [entity] }
+        Self {
+            entity,
+            mode,
+            targets: targets.iter().copied().collect(),
+            ents: [entity],
+        }
     }
 
     /// Локальные индексы параметров, фиксируемых режимом.
@@ -106,6 +112,15 @@ impl Constraint for Fix2 {
         &self.ents
     }
 
+    /// Зависимость — только фактически фиксируемые режимом параметры.
+    /// The dependency is only the parameters actually fixed by the mode.
+    fn dependency_vars(&self, layout: &ParamLayout) -> Vec<VarId> {
+        let (lo, hi) = self.fixed_locals(layout.range(self.entity).len());
+        (lo..hi)
+            .map(|local| layout.var_of(self.entity, local))
+            .collect()
+    }
+
     fn residual_count(&self) -> usize {
         // Число фиксаций определяется режимом и числом целей; фактическая
         // ширина блока сущности проверяется в `residuals`.
@@ -126,11 +141,11 @@ impl Constraint for Fix2 {
         if out.len() < n {
             return Err(ogcs_core::Error::InvalidModel("fix2: out too short"));
         }
-        for k in 0..n {
+        for (k, slot) in out.iter_mut().enumerate().take(n) {
             let local = lo + k;
             let cur = s.get(local).copied().unwrap_or(0.0);
             let tgt = self.targets.get(local).copied().unwrap_or(0.0);
-            out[k] = cur - tgt;
+            *slot = cur - tgt;
         }
         Ok(())
     }
@@ -182,9 +197,17 @@ mod tests {
     fn fix_modes_select_parameter_ranges() {
         let f = Fix2::new(crate::testutil::eid_at(0), FixMode::Full, &[1.0, 2.0, 3.0]);
         assert_eq!(f.fixed_locals(3), (0, 3));
-        let p = Fix2::new(crate::testutil::eid_at(0), FixMode::PositionOnly, &[1.0, 2.0, 3.0]);
+        let p = Fix2::new(
+            crate::testutil::eid_at(0),
+            FixMode::PositionOnly,
+            &[1.0, 2.0, 3.0],
+        );
         assert_eq!(p.fixed_locals(3), (0, 2));
-        let a = Fix2::new(crate::testutil::eid_at(0), FixMode::AngleOnly, &[1.0, 2.0, 3.0]);
+        let a = Fix2::new(
+            crate::testutil::eid_at(0),
+            FixMode::AngleOnly,
+            &[1.0, 2.0, 3.0],
+        );
         assert_eq!(a.fixed_locals(3), (2, 3));
     }
 
@@ -193,9 +216,17 @@ mod tests {
         let f = Fix2::new(crate::testutil::eid_at(0), FixMode::Full, &[1.0, 2.0]);
         assert_eq!(f.residual_count(), 2);
         assert_eq!(f.dof_removed(), 2);
-        let p = Fix2::new(crate::testutil::eid_at(0), FixMode::PositionOnly, &[1.0, 2.0, 3.0]);
+        let p = Fix2::new(
+            crate::testutil::eid_at(0),
+            FixMode::PositionOnly,
+            &[1.0, 2.0, 3.0],
+        );
         assert_eq!(p.residual_count(), 2);
-        let a = Fix2::new(crate::testutil::eid_at(0), FixMode::AngleOnly, &[1.0, 2.0, 3.0]);
+        let a = Fix2::new(
+            crate::testutil::eid_at(0),
+            FixMode::AngleOnly,
+            &[1.0, 2.0, 3.0],
+        );
         assert_eq!(a.residual_count(), 1);
     }
 
@@ -204,5 +235,24 @@ mod tests {
         let f = Fix2::new(crate::testutil::eid_at(7), FixMode::Full, &[]);
         assert_eq!(f.arity(), 1);
         assert_eq!(f.entities().len(), 1);
+    }
+
+    #[test]
+    fn fix_dependency_vars_follow_mode() {
+        let id = crate::testutil::eids(1);
+        let c = crate::testutil::ctx(&[(id[0], 3, &[1.0, 2.0, 3.0])]);
+        let l = c.layout();
+        let full = Fix2::new(id[0], FixMode::Full, &[1.0, 2.0, 3.0]);
+        assert_eq!(
+            full.dependency_vars(l),
+            vec![l.var_of(id[0], 0), l.var_of(id[0], 1), l.var_of(id[0], 2)]
+        );
+        let pos = Fix2::new(id[0], FixMode::PositionOnly, &[1.0, 2.0, 3.0]);
+        assert_eq!(
+            pos.dependency_vars(l),
+            vec![l.var_of(id[0], 0), l.var_of(id[0], 1)]
+        );
+        let ang = Fix2::new(id[0], FixMode::AngleOnly, &[1.0, 2.0, 3.0]);
+        assert_eq!(ang.dependency_vars(l), vec![l.var_of(id[0], 2)]);
     }
 }

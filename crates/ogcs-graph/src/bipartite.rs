@@ -57,7 +57,9 @@ impl Bipartite {
         if e >= self.n_eq || v >= self.n_var {
             return;
         }
-        let Some(row) = self.adj.get_mut(e) else { return };
+        let Some(row) = self.adj.get_mut(e) else {
+            return;
+        };
         match row.binary_search(&var) {
             Ok(_) => {}
             Err(pos) => row.insert(pos, var),
@@ -98,7 +100,11 @@ mod tests {
 
     #[test]
     fn add_edge_ignores_out_of_range() {
-        let mut g = Bipartite { n_eq: 1, n_var: 1, adj: vec![Default::default()] };
+        let mut g = Bipartite {
+            n_eq: 1,
+            n_var: 1,
+            adj: vec![Default::default()],
+        };
         g.add_edge(5, 0);
         g.add_edge(0, 5);
         assert!(g.adj[0].is_empty());

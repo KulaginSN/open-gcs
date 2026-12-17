@@ -44,7 +44,9 @@ pub use crate::frontier::{frontier_vertex, ConstructionStep};
 pub use crate::merge_rules::try_merge;
 pub use crate::owen::{owen_decompose, OwenNode};
 pub use crate::patterns::match_pattern;
-pub use crate::pebble_game::{body_bar_3d, body_hinge_3d, PebbleGame, PebbleResult, RigidityReport};
+pub use crate::pebble_game::{
+    body_bar_3d, body_hinge_3d, PebbleGame, PebbleResult, RigidityReport,
+};
 pub use crate::structural::{structural_decompose, Decomposition};
 pub use crate::subsystem::{Subsystem, SubsystemKind};
 pub use crate::symmetry::{reduce_patterns, ReductionMap};

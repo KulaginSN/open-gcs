@@ -21,7 +21,7 @@ use ogcs_decompose::Subsystem;
 use ogcs_planner::Plan;
 
 use crate::fallback::{BlockCtx, StrategyLadder};
-use crate::pipeline::{check_budget, check_token, SolveCtx, BUDGET_CHECK_EVERY};
+use crate::pipeline::{check_token, SolveCtx};
 use crate::result::{BlockResult, SolveResult};
 use crate::settings::Settings;
 use crate::warm_start::gather_block;
@@ -65,7 +65,6 @@ pub(crate) fn execute_waves_inner(
     };
     let waves = plan.waves();
     let mut parts: Vec<(u32, BlockResult)> = Vec::new();
-    let mut it: u32 = 0;
 
     let mut order: Vec<Vec<u32>> = Vec::new();
     if waves.is_empty() {
@@ -89,7 +88,7 @@ pub(crate) fn execute_waves_inner(
             };
             jobs.push((sub, method));
         }
-        jobs.sort_by(|a, b| a.0.id.cmp(&b.0.id));
+        jobs.sort_by_key(|j| j.0.id);
 
         let base = ctx.x.clone();
         let model = &ctx.model;
@@ -100,8 +99,7 @@ pub(crate) fn execute_waves_inner(
 
         let run_one = |job: &(&Subsystem, ogcs_planner::Method)| -> Result<Job> {
             let (sub, method) = *job;
-            let mut bctx =
-                BlockCtx::new(model, layout, tol, scale, budget, token, settings, &base);
+            let mut bctx = BlockCtx::new(model, layout, tol, scale, budget, token, settings, &base);
             let mut local = Vec::with_capacity(sub.vars.len());
             gather_block(&base, sub, layout, &mut local);
             let ladder = StrategyLadder::for_method(method);
@@ -156,14 +154,10 @@ pub(crate) fn execute_waves_inner(
 
         let mut ready: Vec<Job> = Vec::with_capacity(results.len());
         for r in results.into_iter() {
-            if it % BUDGET_CHECK_EVERY == 0 {
-                check_budget(budget, it)?;
-                check_token(token)?;
-            }
-            it = it.saturating_add(1);
+            check_token(token)?;
             ready.push(r?);
         }
-        ready.sort_by(|a, b| a.id.cmp(&b.id));
+        ready.sort_by_key(|j| j.id);
         for job in ready.into_iter() {
             for (idx, value) in job.updates.iter() {
                 if let Some(slot) = ctx.x.get_mut(*idx) {
@@ -202,12 +196,12 @@ struct Job {
 /// O(k log k), стабильная сортировка. / O(k log k), stable sorting.
 pub fn merge_deterministic(parts: Vec<(u32, BlockResult)>, out: &mut SolveResult) {
     let mut sorted = parts;
-    sorted.sort_by(|a, b| a.0.cmp(&b.0));
+    sorted.sort_by_key(|p| p.0);
     for (id, mut res) in sorted.into_iter() {
         res.id = id;
         out.blocks.push(res);
     }
-    out.blocks.sort_by(|a, b| a.id.cmp(&b.id));
+    out.blocks.sort_by_key(|b| b.id);
 }
 
 /// Блок решён полностью? / Is the block fully solved?
@@ -222,10 +216,7 @@ pub(crate) fn is_solved(b: &BlockResult) -> bool {
 /// `MATH.md` §16: `Retry(RestartPolicy)` or `Rollback`.
 #[cfg(test)]
 pub(crate) fn needs_retry(f: &ogcs_branch::Flip, verify_branches: bool) -> bool {
-    matches!(
-        retry_policy(&ogcs_branch::decide(f, verify_branches)),
-        Some(_)
-    )
+    retry_policy(&ogcs_branch::decide(f, verify_branches)).is_some()
 }
 
 /// Политика перезапуска из действия. / Restart policy from an action.
@@ -246,7 +237,7 @@ mod tests {
     #[test]
     fn merge_orders_by_id() {
         let mut ids = vec![3u32, 1, 2];
-        ids.sort_by(|a, b| a.cmp(b));
+        ids.sort();
         assert_eq!(ids, vec![1, 2, 3]);
     }
 

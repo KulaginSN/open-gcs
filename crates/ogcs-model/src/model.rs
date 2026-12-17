@@ -18,11 +18,11 @@ use crate::sketch::Sketch;
 use crate::snapshot::Snapshot;
 use crate::storage::soa::VarStore;
 use crate::variable::{VarStatus, Variable};
+use ogcs_constraints::{Constraint, ConstraintKind};
 use ogcs_core::{
     Arena, BodyId, BodyTag, ConstraintId, ConstraintTag, EntityId, EntityStatus, EntityTag, Error,
     ParamId, Result, SketchId, SketchTag, VarId,
 };
-use ogcs_constraints::{Constraint, ConstraintKind};
 use ogcs_expr::ParamTable;
 use ogcs_geometry::{Body, Entity, EntityKind, Frame3};
 use ogcs_math::{Transform3, Vec2};
@@ -281,7 +281,11 @@ impl Model {
     /// Writes layout-ordered values back into the model's variables.
     ///
     /// Возвращает число записанных переменных. / Returns the number of variables written.
-    pub fn set_values_in_layout(&mut self, layout: &ogcs_geometry::ParamLayout, x: &[f64]) -> usize {
+    pub fn set_values_in_layout(
+        &mut self,
+        layout: &ogcs_geometry::ParamLayout,
+        x: &[f64],
+    ) -> usize {
         let n = layout.total_vars().min(x.len());
         let vars = &mut self.variables;
         let mut written = 0usize;
@@ -522,18 +526,30 @@ impl Model {
         let mut vars: Vec<VarId> = Vec::with_capacity(count);
         for i in 0..count {
             let value = init.get(i).copied().unwrap_or(0.0);
-            let v = Variable { value, status: VarStatus::Free, scale: 1.0, bounds: (1.0, -1.0) };
+            let v = Variable {
+                value,
+                status: VarStatus::Free,
+                scale: 1.0,
+                bounds: (1.0, -1.0),
+            };
             vars.push(self.variables.alloc(v));
         }
-        let id = self.entities.insert(EntityRec { entity: Arc::from(e), vars });
+        let id = self.entities.insert(EntityRec {
+            entity: Arc::from(e),
+            vars,
+        });
         self.version = self.version.saturating_add(1);
         id
     }
 
     /// Добавляет ограничение, запоминая затронутые сущности.
     /// Adds a constraint, recording the entities it touches.
-    pub fn add_constraint_obj(&mut self, c: Box<dyn Constraint>) -> ConstraintId {        let entities = c.entities().to_vec();
-        let id = self.constraints.insert(ConstraintRec { constraint: Arc::from(c), entities });
+    pub fn add_constraint_obj(&mut self, c: Box<dyn Constraint>) -> ConstraintId {
+        let entities = c.entities().to_vec();
+        let id = self.constraints.insert(ConstraintRec {
+            constraint: Arc::from(c),
+            entities,
+        });
         self.version = self.version.saturating_add(1);
         id
     }
@@ -550,7 +566,10 @@ impl Model {
     /// `Error::DanglingRef`, если ID устарел или не существует.
     /// `Error::DanglingRef` if the ID is stale or does not exist.
     pub fn remove_entity(&mut self, id: EntityId) -> Result<()> {
-        let rec = self.entities.get(id).ok_or(Error::DanglingRef { entity: id })?;
+        let rec = self
+            .entities
+            .get(id)
+            .ok_or(Error::DanglingRef { entity: id })?;
         let vars = rec.vars.clone();
         // Каскад: собираем ограничения, касающиеся сущности (по возрастанию индексов).
         // Cascade: collect constraints touching the entity (ascending index order).
@@ -721,7 +740,9 @@ impl Model {
     /// Вид сущности; неизвестный ID даёт `Derived`.
     /// The entity kind; an unknown ID yields `Derived`.
     pub fn entity_kind(&self, id: EntityId) -> EntityKind {
-        self.entity(id).map(|e| e.kind()).unwrap_or(EntityKind::Derived)
+        self.entity(id)
+            .map(|e| e.kind())
+            .unwrap_or(EntityKind::Derived)
     }
 
     /// Текущие значения параметров сущности в порядке локальных индексов.
@@ -743,7 +764,10 @@ impl Model {
     /// Неизвестный или нерешённый идентификатор → `UnderDefined`.
     /// An unknown or unsolved identifier yields `UnderDefined`.
     pub fn entity_status(&self, id: EntityId) -> EntityStatus {
-        self.statuses.get(&id).copied().unwrap_or(EntityStatus::UnderDefined)
+        self.statuses
+            .get(&id)
+            .copied()
+            .unwrap_or(EntityStatus::UnderDefined)
     }
 
     /// Текущая позиция точки (первые два параметра сущности).
@@ -763,7 +787,9 @@ impl Model {
     /// Неизвестное ограничение или ограничение без размера → `0.0`.
     /// An unknown constraint or a constraint without a dimension yields `0.0`.
     pub fn constraint_value(&self, id: ConstraintId) -> f64 {
-        self.constraint(id).and_then(|c| c.dimension()).unwrap_or(0.0)
+        self.constraint(id)
+            .and_then(|c| c.dimension())
+            .unwrap_or(0.0)
     }
 
     /// Ортонормированный базис плоскости-сущности (`Frame3` или `WorkPlane`).
@@ -793,8 +819,16 @@ impl Model {
         }
         let t = Frame3::get(&p);
         let origin = [t.trans.x, t.trans.y, t.trans.z];
-        let ax = t.apply_dir(ogcs_math::Vec3 { x: 1.0, y: 0.0, z: 0.0 });
-        let ay = t.apply_dir(ogcs_math::Vec3 { x: 0.0, y: 1.0, z: 0.0 });
+        let ax = t.apply_dir(ogcs_math::Vec3 {
+            x: 1.0,
+            y: 0.0,
+            z: 0.0,
+        });
+        let ay = t.apply_dir(ogcs_math::Vec3 {
+            x: 0.0,
+            y: 1.0,
+            z: 0.0,
+        });
         Ok((origin, [ax.x, ax.y, ax.z], [ay.x, ay.y, ay.z]))
     }
 
@@ -862,12 +896,7 @@ impl Model {
     ///
     /// # Ошибки / Errors
     /// `InvalidModel` — неконечный базис. / `InvalidModel` — a non-finite basis.
-    pub fn add_sketch(
-        &mut self,
-        origin: [f64; 3],
-        x: [f64; 3],
-        y: [f64; 3],
-    ) -> Result<SketchId> {
+    pub fn add_sketch(&mut self, origin: [f64; 3], x: [f64; 3], y: [f64; 3]) -> Result<SketchId> {
         if [origin, x, y].iter().flatten().any(|v| !v.is_finite()) {
             return Err(Error::InvalidModel("model: non-finite sketch plane"));
         }
@@ -877,21 +906,10 @@ impl Model {
             x[0] * y[1] - x[1] * y[0],
         ];
         let rot = ogcs_math::Mat3 {
-            m: [
-                [x[0], y[0], z[0]],
-                [x[1], y[1], z[1]],
-                [x[2], y[2], z[2]],
-            ],
+            m: [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]],
         };
         let omega = ogcs_math::log_so3(ogcs_math::Quat::from_matrix(rot));
-        let frame_params = [
-            origin[0],
-            origin[1],
-            origin[2],
-            omega.x,
-            omega.y,
-            omega.z,
-        ];
+        let frame_params = [origin[0], origin[1], origin[2], omega.x, omega.y, omega.z];
         let frame = self.add_entity_obj(Box::new(Frame3), &frame_params);
         let id = self.sketches.insert(Sketch {
             plane: frame,
@@ -989,15 +1007,25 @@ impl Model {
             ConstraintKind::Insert => {
                 let (a, b) = need_two()?;
                 let flip = values.first().map(|v| *v != 0.0).unwrap_or(false);
-                Box::new(ogcs_constraints::InsertMate::new(frame_of(a)?, frame_of(b)?, flip))
+                Box::new(ogcs_constraints::InsertMate::new(
+                    frame_of(a)?,
+                    frame_of(b)?,
+                    flip,
+                ))
             }
             ConstraintKind::Revolute => {
                 let (a, b) = need_two()?;
-                Box::new(ogcs_constraints::RevoluteMate::new(frame_of(a)?, frame_of(b)?))
+                Box::new(ogcs_constraints::RevoluteMate::new(
+                    frame_of(a)?,
+                    frame_of(b)?,
+                ))
             }
             ConstraintKind::Slider => {
                 let (a, b) = need_two()?;
-                Box::new(ogcs_constraints::SliderMate::new(frame_of(a)?, frame_of(b)?))
+                Box::new(ogcs_constraints::SliderMate::new(
+                    frame_of(a)?,
+                    frame_of(b)?,
+                ))
             }
             ConstraintKind::Lock => {
                 let (a, b) = need_two()?;
@@ -1010,7 +1038,9 @@ impl Model {
                     .copied()
                     .ok_or(Error::InvalidModel("model: gear mate requires a ratio"))?;
                 if !ratio.is_finite() || ratio == 0.0 {
-                    return Err(Error::InvalidModel("model: gear ratio must be finite and non-zero"));
+                    return Err(Error::InvalidModel(
+                        "model: gear ratio must be finite and non-zero",
+                    ));
                 }
                 Box::new(ogcs_constraints::GearMate { a, b, ratio })
             }
@@ -1110,7 +1140,10 @@ mod tests {
         let mut m = Model::new();
         let mut a: ogcs_core::Arena<ogcs_core::EntityTag> = ogcs_core::Arena::new();
         let id = a.insert(ogcs_core::EntityTag);
-        assert!(matches!(m.remove_entity(id), Err(ogcs_core::Error::DanglingRef { .. })));
+        assert!(matches!(
+            m.remove_entity(id),
+            Err(ogcs_core::Error::DanglingRef { .. })
+        ));
     }
 
     #[test]

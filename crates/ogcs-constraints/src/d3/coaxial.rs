@@ -192,7 +192,10 @@ impl Constraint for Coaxial {
             .iter()
             .fold(0.0f64, |acc, v| if v.abs() > acc { v.abs() } else { acc });
         if m < eps {
-            return Some(Degeneracy::CoincidentAxes { a: self.a, b: self.b });
+            return Some(Degeneracy::CoincidentAxes {
+                a: self.a,
+                b: self.b,
+            });
         }
         None
     }
@@ -218,6 +221,9 @@ mod tests {
     #[test]
     fn coaxial_analytic_hint_is_axis_align() {
         let c = Coaxial::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1));
-        assert!(matches!(c.analytic_hint(), Some(AnalyticPattern::AxisAlign)));
+        assert!(matches!(
+            c.analytic_hint(),
+            Some(AnalyticPattern::AxisAlign)
+        ));
     }
 }

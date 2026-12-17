@@ -213,8 +213,8 @@ impl<'a> Reader<'a> {
     /// Читает блок байт с длиной. / Reads a length-prefixed byte block.
     fn bytes(&mut self) -> Result<&'a [u8]> {
         let len = self.u64()?;
-        let len =
-            usize::try_from(len).map_err(|_| Error::InvalidModel("diagnostics dump: size overflow"))?;
+        let len = usize::try_from(len)
+            .map_err(|_| Error::InvalidModel("diagnostics dump: size overflow"))?;
         self.take(len)
     }
 

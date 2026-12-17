@@ -128,7 +128,11 @@ pub fn dogleg(
         clamp(&mut ws.trial, p.bounds());
         eval(p, &ws.trial, &mut scratch.z)?;
         let f_new = cost(&scratch.z);
-        let rho = if pred > EPS_GUARD { (f - f_new) / pred } else { 0.0 };
+        let rho = if pred > EPS_GUARD {
+            (f - f_new) / pred
+        } else {
+            0.0
+        };
         tr.accept(rho);
         step = rel_step(&ws.dx, &ws.x);
         if rho > 0.0 && f_new < f {

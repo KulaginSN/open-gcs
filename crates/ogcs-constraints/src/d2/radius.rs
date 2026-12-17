@@ -38,7 +38,11 @@ pub struct Radius {
 impl Radius {
     /// Создаёт размер радиуса. / Creates a radius dimension.
     pub fn new(circle: EntityId, value: Value) -> Self {
-        Self { circle, value, ents: SmallVec::from_slice(&[circle]) }
+        Self {
+            circle,
+            value,
+            ents: SmallVec::from_slice(&[circle]),
+        }
     }
 }
 
@@ -103,7 +107,11 @@ pub struct Diameter {
 impl Diameter {
     /// Создаёт размер диаметра. / Creates a diameter dimension.
     pub fn new(circle: EntityId, value: Value) -> Self {
-        Self { circle, value, ents: SmallVec::from_slice(&[circle]) }
+        Self {
+            circle,
+            value,
+            ents: SmallVec::from_slice(&[circle]),
+        }
     }
 }
 

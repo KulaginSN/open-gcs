@@ -18,7 +18,7 @@
 
 use ogcs_core::Error;
 
-use crate::pipeline::{Stage, StageOutcome, SolveCtx};
+use crate::pipeline::{SolveCtx, Stage, StageOutcome};
 
 /// Стадия исполнения. / Execution stage.
 pub struct Execute;

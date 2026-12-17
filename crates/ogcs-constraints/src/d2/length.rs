@@ -46,7 +46,11 @@ pub struct ArcLength {
 impl ArcLength {
     /// Создаёт размер длины дуги. / Creates an arc-length dimension.
     pub fn new(arc: EntityId, value: Value) -> Self {
-        Self { arc, value, ents: SmallVec::from_slice(&[arc]) }
+        Self {
+            arc,
+            value,
+            ents: SmallVec::from_slice(&[arc]),
+        }
     }
 
     /// Радиус по начальной точке и угловой обход.
@@ -86,7 +90,11 @@ impl Constraint for ArcLength {
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         let p = need_params(ctx, self.arc, 6)?;
         let (r, sweep, _, _) = Self::radius_sweep(p);
-        put(out, 0, (r * sweep - self.value.resolve()?) / safe_scale(ctx.scale))
+        put(
+            out,
+            0,
+            (r * sweep - self.value.resolve()?) / safe_scale(ctx.scale),
+        )
     }
     fn jacobian(&self, ctx: &EvalCtx, out: &mut JacobianBlock) -> Result<()> {
         let p = need_params(ctx, self.arc, 6)?;
@@ -145,7 +153,11 @@ pub struct CurveLength {
 impl CurveLength {
     /// Создаёт размер длины кривой. / Creates a curve-length dimension.
     pub fn new(curve: EntityId, value: Value) -> Self {
-        Self { curve, value, ents: SmallVec::from_slice(&[curve]) }
+        Self {
+            curve,
+            value,
+            ents: SmallVec::from_slice(&[curve]),
+        }
     }
 }
 
@@ -176,11 +188,19 @@ impl Constraint for CurveLength {
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         let p = need_params(ctx, self.curve, 3)?;
         let len = match p.len() {
-            4 => (Vec2 { x: p[2] - p[0], y: p[3] - p[1] }).norm(),
+            4 => (Vec2 {
+                x: p[2] - p[0],
+                y: p[3] - p[1],
+            })
+            .norm(),
             3 => core::f64::consts::TAU * p[2],
             _ => return Err(Error::InvalidModel("unsupported curve for CurveLength")),
         };
-        put(out, 0, (len - self.value.resolve()?) / safe_scale(ctx.scale))
+        put(
+            out,
+            0,
+            (len - self.value.resolve()?) / safe_scale(ctx.scale),
+        )
     }
     fn jacobian(&self, ctx: &EvalCtx, out: &mut JacobianBlock) -> Result<()> {
         let p = need_params(ctx, self.curve, 3)?;
@@ -190,7 +210,10 @@ impl Constraint for CurveLength {
         let mut vals = vec![0.0f64; n];
         match n {
             4 => {
-                let d = Vec2 { x: p[2] - p[0], y: p[3] - p[1] };
+                let d = Vec2 {
+                    x: p[2] - p[0],
+                    y: p[3] - p[1],
+                };
                 let l = d.norm();
                 if l > EPS_GUARD {
                     let u = d * (1.0 / (l * s));

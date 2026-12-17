@@ -52,7 +52,12 @@ impl Default for Variable {
     /// Свободная переменная нулевого значения, единичного масштаба, без границ.
     /// A free variable of zero value, unit scale, unbounded.
     fn default() -> Self {
-        Self { value: 0.0, status: VarStatus::Free, scale: 1.0, bounds: (1.0, -1.0) }
+        Self {
+            value: 0.0,
+            status: VarStatus::Free,
+            scale: 1.0,
+            bounds: (1.0, -1.0),
+        }
     }
 }
 
@@ -62,7 +67,12 @@ mod tests {
 
     #[test]
     fn var_status_variants_are_distinct() {
-        let all = [VarStatus::Free, VarStatus::Fixed, VarStatus::Driven, VarStatus::Derived];
+        let all = [
+            VarStatus::Free,
+            VarStatus::Fixed,
+            VarStatus::Driven,
+            VarStatus::Derived,
+        ];
         for (i, a) in all.iter().enumerate() {
             for (j, b) in all.iter().enumerate() {
                 assert_eq!(a == b, i == j);
@@ -81,7 +91,12 @@ mod tests {
 
     #[test]
     fn variable_clone_and_eq() {
-        let v = Variable { value: 2.5, status: VarStatus::Fixed, scale: 10.0, bounds: (-1.0, 1.0) };
+        let v = Variable {
+            value: 2.5,
+            status: VarStatus::Fixed,
+            scale: 10.0,
+            bounds: (-1.0, 1.0),
+        };
         assert_eq!(v.clone(), v);
     }
 }

@@ -141,7 +141,9 @@ pub fn wolfe(
     grad(x, &mut g0);
     let slope = compensated_sum(g0.iter().zip(d.iter()).map(|(a, b)| a * b));
     if !slope.is_finite() || slope >= 0.0 {
-        return Err(Error::InvalidModel("numeric: wolfe needs a descent direction"));
+        return Err(Error::InvalidModel(
+            "numeric: wolfe needs a descent direction",
+        ));
     }
     let f0 = cost(x);
     if !f0.is_finite() {
@@ -221,8 +223,14 @@ mod tests {
     fn armijo_is_total_on_bad_input() {
         let x = [1.0];
         let d = [1.0, 2.0];
-        assert_eq!(armijo_backtracking(&mut |v: &[f64]| quad(v), &x, &d, 1.0), ALPHA_MIN);
-        assert_eq!(armijo_backtracking(&mut |v: &[f64]| quad(v), &x, &x, -1.0), ALPHA_MIN);
+        assert_eq!(
+            armijo_backtracking(&mut |v: &[f64]| quad(v), &x, &d, 1.0),
+            ALPHA_MIN
+        );
+        assert_eq!(
+            armijo_backtracking(&mut |v: &[f64]| quad(v), &x, &x, -1.0),
+            ALPHA_MIN
+        );
     }
 
     #[test]

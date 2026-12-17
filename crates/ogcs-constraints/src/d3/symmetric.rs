@@ -79,7 +79,12 @@ pub struct Symmetric3 {
 impl Symmetric3 {
     /// Создаёт ограничение симметрии. / Creates a symmetry constraint.
     pub fn new(a: EntityId, b: EntityId, plane: EntityId) -> Self {
-        Self { a, b, plane, ents: [a, b, plane] }
+        Self {
+            a,
+            b,
+            plane,
+            ents: [a, b, plane],
+        }
     }
 }
 
@@ -127,10 +132,7 @@ impl Constraint for Symmetric3 {
         let np = dir_dphi(th, ph);
         let w = pb - o;
         let s = w.dot(n);
-        let vars = collect_vars(
-            ctx,
-            &[(self.a, 3), (self.b, 3), (self.plane, PLANE_PARAMS)],
-        );
+        let vars = collect_vars(ctx, &[(self.a, 3), (self.b, 3), (self.plane, PLANE_PARAMS)]);
         let ncols = vars.len();
         let mut values = zero_values(3, ncols);
         // ∂r/∂p_a = I₃. / ∂r/∂p_a = I₃.
@@ -217,7 +219,11 @@ mod tests {
 
     #[test]
     fn symmetric3_counts_match_math_table() {
-        let c = Symmetric3::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1), crate::testutil::eid_at(2));
+        let c = Symmetric3::new(
+            crate::testutil::eid_at(0),
+            crate::testutil::eid_at(1),
+            crate::testutil::eid_at(2),
+        );
         assert_eq!(c.residual_count(), 3);
         assert_eq!(c.dof_removed(), 3);
         assert_eq!(c.arity(), 3);

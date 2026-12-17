@@ -61,7 +61,10 @@ mod tests {
     fn subscriber_receives_all_event_kinds() {
         let mut a: Arena<EntityTag> = Arena::new();
         let id = a.insert(EntityTag);
-        let mut c = Collector { count: 0, last_solved: None };
+        let mut c = Collector {
+            count: 0,
+            last_solved: None,
+        };
         c.on_event(&ModelEvent::EntityAdded(id));
         c.on_event(&ModelEvent::Changed(ChangeSet::new()));
         c.on_event(&ModelEvent::Solved(SolveStatus::Solved));

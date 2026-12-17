@@ -15,7 +15,8 @@ use crate::formulation::{
     circle_center, circle_radius, line2_dir, line_chain, need_params, p2, put, safe_scale,
 };
 use ogcs_autodiff::JacobianBlock;
-use ogcs_core::{EntityId, Error, Result, SmallVec, EPS_GUARD};
+use ogcs_core::{EntityId, Error, Result, SmallVec, VarId, EPS_GUARD};
+use ogcs_geometry::ParamLayout;
 
 /// Конец отрезка, к которому привязывается точка. / Line endpoint a point is attached to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,12 +41,12 @@ impl LineEnd {
 /// Endpoint coordinates from line parameters `[ax, ay, bx, by]`.
 fn line_end_point(pl: &[f64], end: LineEnd) -> Result<ogcs_math::Vec2> {
     let o = end.offset();
-    let x = *pl
-        .get(o)
-        .ok_or(Error::InvalidModel("coincident2: line parameters too short"))?;
-    let y = *pl
-        .get(o + 1)
-        .ok_or(Error::InvalidModel("coincident2: line parameters too short"))?;
+    let x = *pl.get(o).ok_or(Error::InvalidModel(
+        "coincident2: line parameters too short",
+    ))?;
+    let y = *pl.get(o + 1).ok_or(Error::InvalidModel(
+        "coincident2: line parameters too short",
+    ))?;
     Ok(ogcs_math::Vec2 { x, y })
 }
 
@@ -75,13 +76,23 @@ pub struct Coincident2 {
 impl Coincident2 {
     /// Создаёт совпадение точек. / Creates a point coincidence.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, end: None, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            end: None,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     /// Привязывает точку `point` к концу `end` отрезка `line`.
     /// Attaches point `point` to the `end` endpoint of line `line`.
     pub fn at_line_end(point: EntityId, line: EntityId, end: LineEnd) -> Self {
-        Self { a: point, b: line, end: Some(end), ents: SmallVec::from_slice(&[point, line]) }
+        Self {
+            a: point,
+            b: line,
+            end: Some(end),
+            ents: SmallVec::from_slice(&[point, line]),
+        }
     }
 }
 
@@ -94,6 +105,30 @@ impl Constraint for Coincident2 {
     }
     fn entities(&self) -> &[EntityId] {
         &self.ents
+    }
+    /// Селектор конца сужает зависимость от отрезка до координат выбранного конца.
+    /// The endpoint selector narrows the line dependency to the chosen endpoint coordinates.
+    fn dependency_vars(&self, layout: &ParamLayout) -> Vec<VarId> {
+        let mut vars = entity_vars(layout, self.a, 2);
+        match self.end {
+            None => {
+                for v in entity_vars(layout, self.b, 2) {
+                    if !vars.contains(&v) {
+                        vars.push(v);
+                    }
+                }
+            }
+            Some(end) => {
+                let o = end.offset();
+                for local in o..o.saturating_add(2) {
+                    let v = layout.var_of(self.b, local);
+                    if !vars.contains(&v) {
+                        vars.push(v);
+                    }
+                }
+            }
+        }
+        vars
     }
     fn residual_count(&self) -> usize {
         2
@@ -183,7 +218,11 @@ pub struct PointOnCurve2 {
 impl PointOnCurve2 {
     /// Создаёт принадлежность точки кривой. / Creates point-on-curve membership.
     pub fn new(point: EntityId, curve: EntityId) -> Self {
-        Self { point, curve, ents: SmallVec::from_slice(&[point, curve]) }
+        Self {
+            point,
+            curve,
+            ents: SmallVec::from_slice(&[point, curve]),
+        }
     }
 }
 
@@ -250,7 +289,11 @@ impl Constraint for PointOnCurve2 {
                 let c = circle_center(pc);
                 let d = p - c;
                 let l = d.norm();
-                let w = if l > EPS_GUARD { d * (1.0 / l) } else { ogcs_math::Vec2 { x: 0.0, y: 0.0 } };
+                let w = if l > EPS_GUARD {
+                    d * (1.0 / l)
+                } else {
+                    ogcs_math::Vec2 { x: 0.0, y: 0.0 }
+                };
                 vals.extend_from_slice(&[w.x / s, w.y / s]);
                 vars.extend(entity_vars(ctx.layout, self.curve, 3));
                 vals.extend_from_slice(&[-w.x / s, -w.y / s, -1.0 / s]);
@@ -345,6 +388,50 @@ mod tests {
         let con = Coincident2::at_line_end(id[0], id[1], LineEnd::End);
         let mut r = [0.0; 2];
         assert!(con.residuals(&c.eval(), &mut r).is_err());
+    }
+
+    #[test]
+    fn coincident2_line_end_depends_only_on_selected_endpoint() {
+        let id = eids(2);
+        let c = ctx(&[(id[0], 2, &[0.0, 0.0]), (id[1], 4, &[0.0, 0.0, 4.0, 0.0])]);
+        let l = c.layout();
+        let start = Coincident2::at_line_end(id[0], id[1], LineEnd::Start);
+        assert_eq!(
+            start.dependency_vars(l),
+            vec![
+                l.var_of(id[0], 0),
+                l.var_of(id[0], 1),
+                l.var_of(id[1], 0),
+                l.var_of(id[1], 1),
+            ]
+        );
+        let end = Coincident2::at_line_end(id[0], id[1], LineEnd::End);
+        assert_eq!(
+            end.dependency_vars(l),
+            vec![
+                l.var_of(id[0], 0),
+                l.var_of(id[0], 1),
+                l.var_of(id[1], 2),
+                l.var_of(id[1], 3),
+            ]
+        );
+    }
+
+    #[test]
+    fn coincident2_point_point_depends_on_all_coordinates() {
+        let id = eids(2);
+        let c = ctx(&[(id[0], 2, &[0.0, 0.0]), (id[1], 2, &[3.0, 4.0])]);
+        let l = c.layout();
+        let con = Coincident2::new(id[0], id[1]);
+        assert_eq!(
+            con.dependency_vars(l),
+            vec![
+                l.var_of(id[0], 0),
+                l.var_of(id[0], 1),
+                l.var_of(id[1], 0),
+                l.var_of(id[1], 1),
+            ]
+        );
     }
 
     #[test]

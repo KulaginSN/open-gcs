@@ -337,14 +337,8 @@ mod tests {
 
     #[test]
     fn block_of_returns_subsystem_for_block_steps() {
-        assert_eq!(
-            block_of(&numeric(7, Method::Newton, Vec::new())),
-            Some(7)
-        );
-        assert_eq!(
-            block_of(&Step::Verify { scope: Scope::All }),
-            None
-        );
+        assert_eq!(block_of(&numeric(7, Method::Newton, Vec::new())), Some(7));
+        assert_eq!(block_of(&Step::Verify { scope: Scope::All }), None);
         assert_eq!(block_of(&Step::Propagate { eqs: Vec::new() }), None);
     }
 }

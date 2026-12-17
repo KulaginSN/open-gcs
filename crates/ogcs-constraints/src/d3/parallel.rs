@@ -9,13 +9,13 @@
 // Математика: MATH.md §5 — Parallel3: e₁·b̂, e₂·b̂ (2 уравнения, 2 DOF); D-013.
 // Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3).
 
-use ogcs_core::{EntityId, Result};
 use crate::constraint::{AnalyticPattern, Constraint, ConstraintKind, EvalCtx};
 use crate::degeneracy::Degeneracy;
 use crate::formulation::{
     col_of, collect_vars, complement_basis, dir_chart, dir_dphi, dir_dtheta, put_jac, read_dir2,
     zero_values,
 };
+use ogcs_core::{EntityId, Result};
 
 /// Параллельность двух направлений. Две невязки, снимают 2 DOF.
 /// Parallelism of two directions. Two residuals, removes 2 DOF.

@@ -64,11 +64,7 @@ pub struct AnalyticInvocation {
 /// # Ошибки / Errors
 /// Ошибок не возвращает: несопоставленная подсистема даёт `None`.
 /// Returns no errors: an unmatched subsystem yields `None`.
-pub fn match_subsystem(
-    sub: &Subsystem,
-    m: &Model,
-    l: &ParamLayout,
-) -> Option<AnalyticInvocation> {
+pub fn match_subsystem(sub: &Subsystem, m: &Model, l: &ParamLayout) -> Option<AnalyticInvocation> {
     if sub.eqs.is_empty() || sub.outputs.is_empty() {
         return None;
     }

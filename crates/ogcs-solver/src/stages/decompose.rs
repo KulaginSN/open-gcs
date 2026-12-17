@@ -14,7 +14,7 @@ use std::sync::Arc;
 use ogcs_core::{Error, SolveStatus};
 use ogcs_decompose::structural_decompose;
 
-use crate::pipeline::{Stage, StageOutcome, SolveCtx};
+use crate::pipeline::{SolveCtx, Stage, StageOutcome};
 
 /// Стадия декомпозиции. / Decomposition stage.
 pub struct Decompose;

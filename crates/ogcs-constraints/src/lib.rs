@@ -12,61 +12,61 @@
 #![forbid(unsafe_code)]
 
 pub mod constraint;
+pub mod degeneracy;
 pub mod formulation;
 pub mod registry;
-pub mod degeneracy;
 
 pub mod d2 {
-    pub mod coincident;
-    pub mod orientation;
-    pub mod tangent;
-    pub mod concentric;
-    pub mod equal;
-    pub mod symmetric;
-    pub mod midpoint;
-    pub mod distance;
     pub mod angle;
-    pub mod radius;
-    pub mod length;
-    pub mod spline;
-    pub mod pattern;
+    pub mod coincident;
+    pub mod concentric;
+    pub mod distance;
+    pub mod equal;
     pub mod fix;
+    pub mod length;
+    pub mod midpoint;
+    pub mod orientation;
+    pub mod pattern;
+    pub mod radius;
+    pub mod spline;
+    pub mod symmetric;
+    pub mod tangent;
 }
 
 pub mod d3 {
-    pub mod coincident;
-    pub mod coaxial;
-    pub mod coplanar;
-    pub mod parallel;
-    pub mod perpendicular;
-    pub mod tangent;
-    pub mod distance;
     pub mod angle;
+    pub mod coaxial;
+    pub mod coincident;
     pub mod concentric;
-    pub mod symmetric;
+    pub mod coplanar;
+    pub mod distance;
+    pub mod lock;
     pub mod mates;
     pub mod mechanical;
-    pub mod lock;
+    pub mod parallel;
+    pub mod perpendicular;
+    pub mod symmetric;
+    pub mod tangent;
 }
 
-pub mod inequality;
 pub mod equation;
+pub mod inequality;
 pub mod reference;
 pub mod soft;
 #[cfg(test)]
 pub(crate) mod testutil;
 
 pub use constraint::{AnalyticPattern, Constraint, ConstraintKind, EvalCtx};
-pub use registry::{ConstraintArgs, ConstraintFactory, Registry};
 pub use degeneracy::{detect, Degeneracy};
 pub use equation::EquationConstraint;
 pub use reference::DrivenDimension;
+pub use registry::{ConstraintArgs, ConstraintFactory, Registry};
 pub use soft::Soft;
 
 pub use d2::distance::Value;
 pub use d2::fix::{Fix2, FixMode};
 pub use d2::pattern::{CircularPattern, LinearPattern};
-pub use d2::spline::{ControlPointFix, Continuity, SplineJoin};
+pub use d2::spline::{Continuity, ControlPointFix, SplineJoin};
 pub use d2::tangent::TangentSide;
 
 pub use d3::angle::Angle3;

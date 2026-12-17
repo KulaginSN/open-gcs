@@ -83,7 +83,10 @@ pub fn assert_matches_golden(name: &str, res: &SolveResult, tol: f64) {
         return;
     }
     let path = path_for(name);
-    assert!(path.is_ok(), "некорректное имя эталона '{name}' / bad golden name '{name}'");
+    assert!(
+        path.is_ok(),
+        "некорректное имя эталона '{name}' / bad golden name '{name}'"
+    );
     let Ok(path) = path else { return };
 
     let text = std::fs::read_to_string(&path);
@@ -217,7 +220,10 @@ fn decode(text: &str) -> Result<Golden> {
     if magic != GOLDEN_HEADER {
         return Err(Error::InvalidModel("testkit: golden magic mismatch"));
     }
-    let version = parse::<u32>(hp.next().ok_or(Error::InvalidModel("testkit: golden version"))?)?;
+    let version = parse::<u32>(
+        hp.next()
+            .ok_or(Error::InvalidModel("testkit: golden version"))?,
+    )?;
     if version != GOLDEN_VERSION {
         return Err(Error::InvalidModel("testkit: golden version unsupported"));
     }
@@ -245,7 +251,9 @@ fn decode(text: &str) -> Result<Golden> {
 /// Поле вида «ключ значение». / A "key value" field.
 fn field<'a>(line: &'a str, key: &str) -> Result<&'a str> {
     let mut it = line.split_whitespace();
-    let k = it.next().ok_or(Error::InvalidModel("testkit: golden field"))?;
+    let k = it
+        .next()
+        .ok_or(Error::InvalidModel("testkit: golden field"))?;
     if k != key {
         return Err(Error::InvalidModel("testkit: golden field name"));
     }
@@ -262,7 +270,10 @@ fn parse<T: FromStr>(s: &str) -> Result<T> {
 /// Записывает эталон на диск. / Writes a golden to disk.
 fn write_golden(name: &str, g: &Golden) {
     let path = path_for(name);
-    assert!(path.is_ok(), "некорректное имя эталона '{name}' / bad golden name '{name}'");
+    assert!(
+        path.is_ok(),
+        "некорректное имя эталона '{name}' / bad golden name '{name}'"
+    );
     let Ok(path) = path else { return };
     if let Some(parent) = path.parent() {
         let made = std::fs::create_dir_all(parent);

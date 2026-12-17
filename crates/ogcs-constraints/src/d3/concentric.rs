@@ -9,10 +9,10 @@
 // Математика: MATH.md §5 — Concentric3: c₁ − c₂, 3 уравнения, 3 DOF.
 // Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3).
 
-use ogcs_core::{EntityId, Result};
 use crate::constraint::{AnalyticPattern, Constraint, ConstraintKind, EvalCtx};
 use crate::degeneracy::Degeneracy;
 use crate::formulation::{col_of, collect_vars, put_jac, read_vec3, zero_values};
+use ogcs_core::{EntityId, Result};
 
 /// Концентричность: центры совпадают, `c_a − c_b = 0`.
 /// Concentricity: centres coincide, `c_a − c_b = 0`.

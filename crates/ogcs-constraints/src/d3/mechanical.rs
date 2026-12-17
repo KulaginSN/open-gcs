@@ -47,9 +47,20 @@ fn frame_of(ctx: &EvalCtx, b: BodyId) -> Transform3 {
     for i in 0..FRAME_PARAMS {
         p[i] = ctx.x.get(base + i).copied().unwrap_or(0.0);
     }
-    let trans = Vec3 { x: p[0], y: p[1], z: p[2] };
-    let w = Vec3 { x: p[3], y: p[4], z: p[5] };
-    Transform3 { rot: exp_so3(w), trans }
+    let trans = Vec3 {
+        x: p[0],
+        y: p[1],
+        z: p[2],
+    };
+    let w = Vec3 {
+        x: p[3],
+        y: p[4],
+        z: p[5],
+    };
+    Transform3 {
+        rot: exp_so3(w),
+        trans,
+    }
 }
 
 /// Читает параметр блока сущности. / Reads an entity-block parameter.
@@ -60,7 +71,9 @@ fn ent_param(ctx: &EvalCtx, e: EntityId, i: usize) -> f64 {
 
 /// Кососимметричная матрица `[v]×`. / The skew-symmetric matrix `[v]×`.
 fn skew(v: Vec3) -> Mat3 {
-    Mat3 { m: crate::formulation::skew(v) }
+    Mat3 {
+        m: crate::formulation::skew(v),
+    }
 }
 
 /// Произведение матриц 3×3. / The 3×3 matrix product.
@@ -133,8 +146,16 @@ impl Constraint for GearMate {
         if out.is_empty() {
             return Err(ogcs_core::Error::InvalidModel("gear mate: out too short"));
         }
-        let wa = ctx.x.get(self.a.index().saturating_mul(FRAME_PARAMS) + F_WZ).copied().unwrap_or(0.0);
-        let wb = ctx.x.get(self.b.index().saturating_mul(FRAME_PARAMS) + F_WZ).copied().unwrap_or(0.0);
+        let wa = ctx
+            .x
+            .get(self.a.index().saturating_mul(FRAME_PARAMS) + F_WZ)
+            .copied()
+            .unwrap_or(0.0);
+        let wb = ctx
+            .x
+            .get(self.b.index().saturating_mul(FRAME_PARAMS) + F_WZ)
+            .copied()
+            .unwrap_or(0.0);
         out[0] = wrap_pi(wa) - self.ratio * wrap_pi(wb);
         Ok(())
     }
@@ -215,8 +236,16 @@ impl Constraint for RackPinion {
         if out.is_empty() {
             return Err(ogcs_core::Error::InvalidModel("rack pinion: out too short"));
         }
-        let s = ctx.x.get(self.rack.index().saturating_mul(FRAME_PARAMS) + F_TX).copied().unwrap_or(0.0);
-        let th = ctx.x.get(self.pinion.index().saturating_mul(FRAME_PARAMS) + F_WZ).copied().unwrap_or(0.0);
+        let s = ctx
+            .x
+            .get(self.rack.index().saturating_mul(FRAME_PARAMS) + F_TX)
+            .copied()
+            .unwrap_or(0.0);
+        let th = ctx
+            .x
+            .get(self.pinion.index().saturating_mul(FRAME_PARAMS) + F_WZ)
+            .copied()
+            .unwrap_or(0.0);
         out[0] = s - self.pitch_radius * wrap_pi(th);
         Ok(())
     }
@@ -280,7 +309,11 @@ pub struct ScrewMate {
 impl ScrewMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(axis: EntityId, lead: f64) -> Self {
-        Self { axis, lead, ents: [axis] }
+        Self {
+            axis,
+            lead,
+            ents: [axis],
+        }
     }
 }
 
@@ -411,7 +444,11 @@ pub struct CamMate {
 impl CamMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(cam: EntityId, follower: EntityId) -> Self {
-        Self { cam, follower, ents: [cam, follower] }
+        Self {
+            cam,
+            follower,
+            ents: [cam, follower],
+        }
     }
 }
 
@@ -464,7 +501,11 @@ impl Constraint for CamMate {
         };
         let diff = p - c;
         let len = diff.norm();
-        let w = if len > EPS_GUARD { diff * (1.0 / len) } else { Vec3::default() };
+        let w = if len > EPS_GUARD {
+            diff * (1.0 / len)
+        } else {
+            Vec3::default()
+        };
         let vars = crate::formulation::collect_vars(ctx, &[(self.cam, 4), (self.follower, 3)]);
         let ncols = vars.len();
         let mut values = zero_values(1, ncols);
@@ -548,7 +589,11 @@ pub struct PathMate {
 impl PathMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(point: EntityId, curve: EntityId) -> Self {
-        Self { point, curve, ents: [point, curve] }
+        Self {
+            point,
+            curve,
+            ents: [point, curve],
+        }
     }
 }
 
@@ -601,7 +646,11 @@ impl Constraint for PathMate {
         };
         let diff = p - c;
         let len = diff.norm();
-        let w = if len > EPS_GUARD { diff * (1.0 / len) } else { Vec3::default() };
+        let w = if len > EPS_GUARD {
+            diff * (1.0 / len)
+        } else {
+            Vec3::default()
+        };
         let vars = crate::formulation::collect_vars(ctx, &[(self.curve, 4), (self.point, 3)]);
         let ncols = vars.len();
         let mut values = zero_values(1, ncols);
@@ -684,7 +733,11 @@ impl UniversalJoint {
     /// Центр и ось тела: `(t, R(ω)·ẑ)`. / The body centre and axis: `(t, R(ω)·ẑ)`.
     fn axis(ctx: &EvalCtx, b: BodyId) -> (Vec3, Vec3) {
         let tr = frame_of(ctx, b);
-        let z = Vec3 { x: 0.0, y: 0.0, z: 1.0 };
+        let z = Vec3 {
+            x: 0.0,
+            y: 0.0,
+            z: 1.0,
+        };
         (tr.trans, tr.rot.rotate(z))
     }
 }
@@ -708,7 +761,9 @@ impl Constraint for UniversalJoint {
 
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         if out.len() < 4 {
-            return Err(ogcs_core::Error::InvalidModel("universal joint: out too short"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "universal joint: out too short",
+            ));
         }
         let (ta, aa) = Self::axis(ctx, self.a);
         let (tb, ab) = Self::axis(ctx, self.b);
@@ -735,7 +790,11 @@ impl Constraint for UniversalJoint {
             y: ctx.x.get(base_b + 4).copied().unwrap_or(0.0),
             z: ctx.x.get(base_b + 5).copied().unwrap_or(0.0),
         };
-        let z = Vec3 { x: 0.0, y: 0.0, z: 1.0 };
+        let z = Vec3 {
+            x: 0.0,
+            y: 0.0,
+            z: 1.0,
+        };
         // ∂(R ẑ)/∂ω = −R [ẑ]× J_r(ω). / ∂(R ẑ)/∂ω = −R [ẑ]× J_r(ω).
         let ra = exp_so3(wa).to_matrix();
         let rb = exp_so3(wb).to_matrix();
@@ -810,7 +869,11 @@ mod tests {
     #[test]
     fn gear_mate_counts_match_math_table() {
         let b = bids(2);
-        let c = GearMate { a: b[0], b: b[1], ratio: 2.0 };
+        let c = GearMate {
+            a: b[0],
+            b: b[1],
+            ratio: 2.0,
+        };
         assert_eq!(c.residual_count(), 1);
         assert_eq!(c.dof_removed(), 1);
     }
@@ -818,7 +881,11 @@ mod tests {
     #[test]
     fn rack_pinion_counts_match_math_table() {
         let b = bids(2);
-        let c = RackPinion { rack: b[0], pinion: b[1], pitch_radius: 5.0 };
+        let c = RackPinion {
+            rack: b[0],
+            pinion: b[1],
+            pitch_radius: 5.0,
+        };
         assert_eq!(c.residual_count(), 1);
         assert_eq!(c.dof_removed(), 1);
     }

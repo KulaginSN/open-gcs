@@ -246,7 +246,9 @@ pub fn solve_step(
     let m = r.len();
     validate_csr(j, n)?;
     if j.rows() != m {
-        return Err(Error::InvalidModel("numeric: solve_step dimension mismatch"));
+        return Err(Error::InvalidModel(
+            "numeric: solve_step dimension mismatch",
+        ));
     }
     if !all_finite(r) || !lambda.is_finite() || lambda < 0.0 {
         return Err(Error::InvalidModel("numeric: solve_step non-finite input"));
@@ -635,7 +637,11 @@ fn qr_ls(s: &mut LinScratch, m: usize, n: usize, out: &mut [f64], pivot: bool) -
             acc -= at(&s.a, i, j, n) * v_at(&s.rhs, j);
         }
         let d = at(&s.a, i, i, n);
-        v_set(&mut s.rhs, i, if d.abs() > EPS_GUARD { acc / d } else { 0.0 });
+        v_set(
+            &mut s.rhs,
+            i,
+            if d.abs() > EPS_GUARD { acc / d } else { 0.0 },
+        );
     }
     for j in rank..n {
         v_set(&mut s.rhs, j, 0.0);
@@ -942,8 +948,14 @@ pub(crate) fn damped_normal_step(
     negate(&mut s.rhs);
     if marquardt {
         gram_diag(j, &mut s.diag);
+        // Слабый столбец (диагональ меньше единичного веса) демпфируется
+        // единичным весом, как точный ноль: иначе `λ·D` у почти-нулевого
+        // столбца даёт взрывной шаг по почти плоскому направлению.
+        // A weak column (diagonal below the unit weight) is damped with the
+        // unit weight, as an exact zero: otherwise `λ·D` on a near-zero column
+        // yields an exploding step along a nearly flat direction.
         for v in s.diag.iter_mut() {
-            if !v.is_finite() || *v <= EPS_GUARD {
+            if !v.is_finite() || *v < DAMPING_FLOOR {
                 *v = DAMPING_FLOOR;
             }
         }
@@ -993,7 +1005,11 @@ pub(crate) fn cg_solver(
     for i in 0..n {
         v_set(&mut w.r, i, v_at(b, i));
         let d = v_at(diag, i);
-        let d = if d.abs() > EPS_GUARD { d } else { DAMPING_FLOOR };
+        let d = if d.abs() > EPS_GUARD {
+            d
+        } else {
+            DAMPING_FLOOR
+        };
         v_set(&mut w.z, i, v_at(&w.r, i) / d);
         v_set(&mut w.p, i, v_at(&w.z, i));
     }
@@ -1015,7 +1031,11 @@ pub(crate) fn cg_solver(
             let cur = v_at(&w.r, i);
             v_set(&mut w.r, i, cur - alpha * v_at(&w.ap, i));
             let d = v_at(diag, i);
-            let d = if d.abs() > EPS_GUARD { d } else { DAMPING_FLOOR };
+            let d = if d.abs() > EPS_GUARD {
+                d
+            } else {
+                DAMPING_FLOOR
+            };
             v_set(&mut w.z, i, v_at(&w.r, i) / d);
         }
         let rz_new = dot(&w.r, &w.z);
@@ -1113,7 +1133,7 @@ pub(crate) fn lsqr_step(j: &Csr, r: &[f64], dx: &mut [f64], s: &mut LinScratch) 
         let theta = sn * alpha;
         rho_bar = -c * alpha;
         let phi = c * phi_bar;
-        phi_bar = sn * phi_bar;
+        phi_bar *= sn;
         for i in 0..n {
             v_add(dx, i, (phi / rho) * v_at(&s.q, i));
             let cur = v_at(&s.q, i);
@@ -1210,7 +1230,9 @@ pub(crate) fn null_space_basis(j: &Csr, n: usize, basis: &mut Vec<f64>) -> Resul
         return Ok(0);
     }
     if n > DENSE_LIMIT || m > DENSE_LIMIT {
-        return Err(numerical("numeric: null space requires a small dense block"));
+        return Err(numerical(
+            "numeric: null space requires a small dense block",
+        ));
     }
     let mut s = LinScratch::new(m, n);
     for i in 0..m {
@@ -1241,7 +1263,9 @@ pub(crate) fn orth_complement_last(
     out: &mut [f64],
 ) -> Result<()> {
     if rows == 0 || out.len() != rows {
-        return Err(Error::InvalidModel("numeric: complement dimension mismatch"));
+        return Err(Error::InvalidModel(
+            "numeric: complement dimension mismatch",
+        ));
     }
     let _rank = full_q_qr(s, rows, cols)?;
     for (i, v) in out.iter_mut().enumerate() {
@@ -1267,9 +1291,8 @@ pub(crate) fn sum(values: &[f64]) -> f64 {
 mod tests {
     use super::*;
     use crate::problem::tests::Fixture;
-    
+
     use crate::workspace::{assemble, Workspace};
-    
 
     fn make_csr(rows: &[Vec<(usize, f64)>]) -> Csr {
         let mut j = Csr::default();
@@ -1355,11 +1378,21 @@ mod tests {
     }
 
     #[test]
+    fn weak_column_step_stays_bounded_under_marquardt_scaling() {
+        // Слабый столбец (единичный вес, не ноль) не даёт взрывного шага.
+        // A weak (unit weight, not zero) column yields no exploding step.
+        let j = make_csr(&[vec![(0, 1.0)], vec![(1, 1.0e-6)]]);
+        let r = [2.0, 3.0e-6];
+        let mut dx = [0.0; 2];
+        let mut s = LinScratch::new(2, 2);
+        damped_normal_step(&j, &r, 1.0e-3, true, &mut dx, &mut s).unwrap();
+        assert!(all_finite(&dx));
+        assert!(dx[1].abs() <= 1.0, "weak column step exploded: {dx:?}");
+    }
+
+    #[test]
     fn nearly_singular_system_stays_finite_with_svd() {
-        let j = make_csr(&[
-            vec![(0, 1.0), (1, 1.0)],
-            vec![(0, 1.0), (1, 1.0 + 1.0e-14)],
-        ]);
+        let j = make_csr(&[vec![(0, 1.0), (1, 1.0)], vec![(0, 1.0), (1, 1.0 + 1.0e-14)]]);
         let r = [-2.0, -2.0];
         let mut dx = [0.0; 2];
         let info = solve_step(&LinearSolver::Dense(DenseKind::Svd), &j, &r, 0.0, &mut dx).unwrap();
@@ -1404,8 +1437,22 @@ mod tests {
         let r = [-4.0, -9.0];
         let mut a = [0.0; 2];
         let mut b = [0.0; 2];
-        solve_step(&LinearSolver::Dense(DenseKind::Rrqr), &ws.csr, &r, 0.0, &mut a).unwrap();
-        solve_step(&LinearSolver::Dense(DenseKind::Rrqr), &ws.csr, &r, 0.0, &mut b).unwrap();
+        solve_step(
+            &LinearSolver::Dense(DenseKind::Rrqr),
+            &ws.csr,
+            &r,
+            0.0,
+            &mut a,
+        )
+        .unwrap();
+        solve_step(
+            &LinearSolver::Dense(DenseKind::Rrqr),
+            &ws.csr,
+            &r,
+            0.0,
+            &mut b,
+        )
+        .unwrap();
         assert_eq!(a.map(f64::to_bits), b.map(f64::to_bits));
     }
 

@@ -159,7 +159,8 @@ const REGRESSION_REL_TOL: f64 = 1e-9;
 /// `O(размер файла)`; итеративно, без рекурсии.
 /// `O(file size)`; iterative, no recursion.
 pub fn load_dump(p: &Path) -> Result<FailureDump> {
-    let bytes = std::fs::read(p).map_err(|_| Error::InvalidModel("ogcs-replay: cannot read dump"))?;
+    let bytes =
+        std::fs::read(p).map_err(|_| Error::InvalidModel("ogcs-replay: cannot read dump"))?;
     if bytes.is_empty() {
         return Err(Error::InvalidModel("ogcs-replay: empty dump file"));
     }
@@ -199,14 +200,16 @@ pub fn load_dump(p: &Path) -> Result<FailureDump> {
 /// budget and cancellation live inside the session.
 pub fn replay(d: &FailureDump) -> Result<SolveResult> {
     if d.model_bin.is_empty() {
-        return Err(Error::InvalidModel("ogcs-replay: dump has no model snapshot"));
+        return Err(Error::InvalidModel(
+            "ogcs-replay: dump has no model snapshot",
+        ));
     }
     let model: Model = from_binary(&d.model_bin)?;
     let mut session = Session::from_model(model);
     session.solve()?;
-    session
-        .into_last_result()
-        .ok_or(Error::InvalidModel("ogcs-replay: solver returned no result"))
+    session.into_last_result().ok_or(Error::InvalidModel(
+        "ogcs-replay: solver returned no result",
+    ))
 }
 
 /// Превращает дамп в регрессионный тест: снимок, журнал и файл теста.
@@ -239,9 +242,15 @@ pub fn replay(d: &FailureDump) -> Result<SolveResult> {
 pub fn export_regression(d: &FailureDump, out: &Path) -> Result<()> {
     let artifacts = artifacts_for(out)?;
     // Существующие файлы не перезаписываем. / Existing files are never overwritten.
-    for path in [out, artifacts.snapshot.as_path(), artifacts.journal.as_path()] {
+    for path in [
+        out,
+        artifacts.snapshot.as_path(),
+        artifacts.journal.as_path(),
+    ] {
         if path.exists() {
-            return Err(Error::InvalidModel("ogcs-replay: refusing to overwrite files"));
+            return Err(Error::InvalidModel(
+                "ogcs-replay: refusing to overwrite files",
+            ));
         }
     }
 
@@ -367,25 +376,36 @@ fn print_usage() {
 /// Prepares artefact paths and names, validating the name.
 fn artifacts_for(out: &Path) -> Result<Artifacts> {
     if out.extension().and_then(|e| e.to_str()) != Some(TEST_EXT) {
-        return Err(Error::InvalidModel("ogcs-replay: test path must end with .rs"));
+        return Err(Error::InvalidModel(
+            "ogcs-replay: test path must end with .rs",
+        ));
     }
     let stem = out
         .file_stem()
         .and_then(|s| s.to_str())
-        .ok_or(Error::InvalidModel("ogcs-replay: test path has no usable stem"))?;
+        .ok_or(Error::InvalidModel(
+            "ogcs-replay: test path has no usable stem",
+        ))?;
     let test_name = out
         .file_name()
         .and_then(|s| s.to_str())
-        .ok_or(Error::InvalidModel("ogcs-replay: test path has no usable name"))?;
+        .ok_or(Error::InvalidModel(
+            "ogcs-replay: test path has no usable name",
+        ))?;
     let ident = test_ident(stem)?;
     let snapshot = out.with_extension(SNAPSHOT_EXT);
     let journal = out.with_extension(JOURNAL_EXT);
-    let snapshot_name = snapshot
-        .file_name()
-        .and_then(|s| s.to_str())
-        .ok_or(Error::InvalidModel("ogcs-replay: snapshot name is not usable"))?;
+    let snapshot_name =
+        snapshot
+            .file_name()
+            .and_then(|s| s.to_str())
+            .ok_or(Error::InvalidModel(
+                "ogcs-replay: snapshot name is not usable",
+            ))?;
     if !valid_artifact_name(snapshot_name) || !valid_artifact_name(test_name) {
-        return Err(Error::InvalidModel("ogcs-replay: artifact name is not usable"));
+        return Err(Error::InvalidModel(
+            "ogcs-replay: artifact name is not usable",
+        ));
     }
     let snapshot_name = snapshot_name.to_string();
     let test_name = test_name.to_string();
@@ -502,12 +522,16 @@ fn regression_source(
     s.push_str("    let mut session = Session::from_model(model);\n");
     s.push_str("    session.solve().unwrap();\n");
     s.push_str("    let result = session.into_last_result().unwrap();\n");
-    s.push_str("    assert_eq!(result.x.len(), EXPECTED_X.len(), \"размер решения / solution size\");\n");
+    s.push_str(
+        "    assert_eq!(result.x.len(), EXPECTED_X.len(), \"размер решения / solution size\");\n",
+    );
     s.push_str("    assert!(\n");
     s.push_str("        result.x.iter().all(|v| v.is_finite()),\n");
     s.push_str("        \"NaN/Inf в решении / NaN/Inf in solution\"\n");
     s.push_str("    );\n");
-    s.push_str("    for (i, (got, want)) in result.x.iter().zip(EXPECTED_X.iter()).enumerate() {\n");
+    s.push_str(
+        "    for (i, (got, want)) in result.x.iter().zip(EXPECTED_X.iter()).enumerate() {\n",
+    );
     s.push_str("        assert!(\n");
     s.push_str("            (got - want).abs() <= REL_TOL * (1.0 + want.abs()),\n");
     s.push_str("            \"x[{i}]: {got} != {want}\"\n");
@@ -581,7 +605,10 @@ mod tests {
 
     #[test]
     fn test_ident_is_deterministic() {
-        assert_eq!(test_ident("Ünïcode").unwrap(), test_ident("Ünïcode").unwrap());
+        assert_eq!(
+            test_ident("Ünïcode").unwrap(),
+            test_ident("Ünïcode").unwrap()
+        );
     }
 
     #[test]

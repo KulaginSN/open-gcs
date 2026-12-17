@@ -153,12 +153,16 @@ pub(crate) fn validate_csr(j: &Csr, n_cols: usize) -> Result<()> {
             return Err(Error::InvalidModel("numeric: csr row_ptr is not monotone"));
         }
         if i == 0 && p != 0 {
-            return Err(Error::InvalidModel("numeric: csr row_ptr must start at zero"));
+            return Err(Error::InvalidModel(
+                "numeric: csr row_ptr must start at zero",
+            ));
         }
         prev = p;
     }
     if j.col_idx.iter().any(|&c| c as usize >= n_cols) {
-        return Err(Error::InvalidModel("numeric: csr column index out of range"));
+        return Err(Error::InvalidModel(
+            "numeric: csr column index out of range",
+        ));
     }
     if !all_finite(&j.vals) {
         return Err(numerical("numeric: non-finite jacobian values"));
@@ -233,7 +237,12 @@ pub(crate) fn assemble(
         k = t;
     }
     for i in 1..ws.csr.row_ptr.len() {
-        let prev = ws.csr.row_ptr.get(i.saturating_sub(1)).copied().unwrap_or(0);
+        let prev = ws
+            .csr
+            .row_ptr
+            .get(i.saturating_sub(1))
+            .copied()
+            .unwrap_or(0);
         if let Some(slot) = ws.csr.row_ptr.get_mut(i) {
             *slot = slot.saturating_add(prev);
         }
@@ -244,7 +253,11 @@ pub(crate) fn assemble(
 /// Границы строки CSR. / CSR row bounds.
 pub(crate) fn row_range(j: &Csr, i: usize) -> (usize, usize) {
     let a = j.row_ptr.get(i).copied().unwrap_or(0) as usize;
-    let b = j.row_ptr.get(i.saturating_add(1)).copied().unwrap_or(a as u32) as usize;
+    let b = j
+        .row_ptr
+        .get(i.saturating_add(1))
+        .copied()
+        .unwrap_or(a as u32) as usize;
     (a.min(j.vals.len()), b.min(j.vals.len()))
 }
 
@@ -370,7 +383,6 @@ pub(crate) fn dense_from_csr(j: &Csr, n: usize, out: &mut [f64]) {
 mod tests {
     use super::*;
     use crate::problem::tests::Fixture;
-    
 
     #[test]
     fn with_capacity_sizes_all_buffers() {

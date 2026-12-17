@@ -56,27 +56,27 @@ pub mod stagnation;
 pub mod newton {
     #![allow(clippy::module_inception)]
     //! Ньютон и демпфированный Ньютон. / Newton and damped Newton.
-    /// Метод Ньютона. / Newton's method.
-    #[path = "newton.rs"]
-    pub mod newton;
     /// Демпфированный Ньютон. / Damped Newton.
     #[path = "damped.rs"]
     pub mod damped;
+    /// Метод Ньютона. / Newton's method.
+    #[path = "newton.rs"]
+    pub mod newton;
 }
 
 /// Группа методов наименьших квадратов. / The least-squares group.
 pub mod least_squares {
     //! Гаусс–Ньютон, LM, Dogleg, доверительная область.
     //! Gauss–Newton, LM, Dogleg, trust region.
+    /// Dogleg. / Dogleg.
+    #[path = "dogleg.rs"]
+    pub mod dogleg;
     /// Гаусс–Ньютон. / Gauss–Newton.
     #[path = "gauss_newton.rs"]
     pub mod gauss_newton;
     /// Левенберг–Марквардт. / Levenberg–Marquardt.
     #[path = "levenberg_marquardt.rs"]
     pub mod levenberg_marquardt;
-    /// Dogleg. / Dogleg.
-    #[path = "dogleg.rs"]
-    pub mod dogleg;
     /// Доверительная область. / Trust region.
     #[path = "trust_region.rs"]
     pub mod trust_region;
@@ -119,10 +119,10 @@ pub mod homotopy {
     pub mod path_tracking;
 }
 
-pub use convergence::{check_convergence, Converged, Criteria, IterState};
 pub use constrained::active_set::{active_set_solve, ActiveSet};
 pub use constrained::augmented_lagrangian::{augmented_lagrangian, AlOptions};
 pub use constrained::priorities::{lexicographic, PriorityKind, PriorityLevel};
+pub use convergence::{check_convergence, Converged, Criteria, IterState};
 pub use homotopy::continuation::{continuation, HomotopyOptions};
 pub use homotopy::path_tracking::PathTracker;
 pub use least_squares::dogleg::dogleg;
@@ -130,7 +130,9 @@ pub use least_squares::gauss_newton::gauss_newton;
 pub use least_squares::levenberg_marquardt::{levenberg_marquardt, LmOptions};
 pub use least_squares::trust_region::TrustRegion;
 pub use line_search::{armijo_backtracking, wolfe};
-pub use linear::{choose_linear_solver, solve_step, DenseKind, LinearSolver, StepInfo, SymbolicCache};
+pub use linear::{
+    choose_linear_solver, solve_step, DenseKind, LinearSolver, StepInfo, SymbolicCache,
+};
 pub use minimum_norm::minimum_norm_change;
 pub use newton::damped::damped_newton;
 pub use newton::newton::{newton, NewtonOptions};

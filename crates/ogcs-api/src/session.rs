@@ -155,6 +155,20 @@ impl Session {
         TransactionHandle::new(self)
     }
 
+    /// Задать эталонное состояние для подписи ветви (вектор в порядке раскладки).
+    /// Sets the reference state for the branch signature (a vector in layout order).
+    ///
+    /// # Математика / Math
+    /// `MATH.md` §16: подпись «до» берётся из эталонной конфигурации, а не из стартовой.
+    /// `MATH.md` §16: the "before" signature comes from the reference configuration,
+    /// not from the start state.
+    ///
+    /// # Ошибки / Errors
+    /// Ошибок нет; длина проверяется при решении. / No errors; the length is checked at solve time.
+    pub fn set_reference(&mut self, reference: Option<Vec<f64>>) {
+        self.engine.set_reference(reference);
+    }
+
     /// Решение с бюджетом по умолчанию. / Solving with the default budget.
     ///
     /// # Математика / Math

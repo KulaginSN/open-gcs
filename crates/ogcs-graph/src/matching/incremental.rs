@@ -54,7 +54,9 @@ pub fn update_matching(
     }
     for &(e, v) in removed.iter().chain(added.iter()) {
         if (e as usize) >= g.n_eq || (v as usize) >= g.n_var {
-            return Err(Error::InvalidModel("update_matching: edge index out of range"));
+            return Err(Error::InvalidModel(
+                "update_matching: edge index out of range",
+            ));
         }
     }
     // Разрыв пар, затронутых удалением рёбер.

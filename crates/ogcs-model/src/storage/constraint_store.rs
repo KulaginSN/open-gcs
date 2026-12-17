@@ -71,8 +71,8 @@ impl ConstraintStore {
 mod tests {
     use super::ConstraintStore;
     use crate::model::ConstraintRec;
-    use ogcs_constraints::{AnalyticPattern, Constraint, ConstraintKind, Degeneracy, EvalCtx};
     use ogcs_autodiff::JacobianBlock;
+    use ogcs_constraints::{AnalyticPattern, Constraint, ConstraintKind, Degeneracy, EvalCtx};
     use ogcs_core::{Arena, EntityTag, Result};
 
     struct TestFix {
@@ -113,7 +113,12 @@ mod tests {
     }
 
     fn rec(entities: Vec<ogcs_core::EntityId>) -> ConstraintRec {
-        ConstraintRec { constraint: std::sync::Arc::new(TestFix { entities: entities.clone() }), entities }
+        ConstraintRec {
+            constraint: std::sync::Arc::new(TestFix {
+                entities: entities.clone(),
+            }),
+            entities,
+        }
     }
 
     #[test]

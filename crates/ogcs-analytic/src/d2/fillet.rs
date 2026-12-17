@@ -104,7 +104,9 @@ pub fn fillet(
     hint: FilletHint,
 ) -> Result<SmallVec<FilletSolution, 4>> {
     if !r.is_finite() || r <= 0.0 {
-        return Err(Error::InvalidModel("analytic: fillet radius must be positive"));
+        return Err(Error::InvalidModel(
+            "analytic: fillet radius must be positive",
+        ));
     }
     if !finite2(hint.near) {
         return Err(Error::InvalidModel("analytic: non-finite fillet hint"));
@@ -162,12 +164,7 @@ pub fn fillet(
                     }
                 }
                 if !duplicate && out.len() < 4 {
-                    out.push(FilletSolution {
-                        center,
-                        r,
-                        t0,
-                        t1,
-                    });
+                    out.push(FilletSolution { center, r, t0, t1 });
                 }
             }
         }
@@ -209,13 +206,7 @@ fn sample(c: &dyn CurveEval, p: &[f64], t0: f64, t1: f64) -> SmallVec<Node, 32> 
 
 /// Семя с минимальным расхождением эквидистант.
 /// Seed with the smallest offset discrepancy.
-fn best_seed(
-    a: &[Node],
-    b: &[Node],
-    r: f64,
-    s0: f64,
-    s1: f64,
-) -> Option<(f64, f64)> {
+fn best_seed(a: &[Node], b: &[Node], r: f64, s0: f64, s1: f64) -> Option<(f64, f64)> {
     let mut best: Option<(f64, f64)> = None;
     let mut best_d = f64::INFINITY;
     for na in a.iter() {

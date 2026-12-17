@@ -78,8 +78,17 @@ impl EquationConstraint {
         for &(p, _) in &bindings {
             grads.push(compile(&simplify(diff(expr, p)), table)?);
         }
-        let width = bindings.iter().map(|&(p, _)| p.index().saturating_add(1)).max().unwrap_or(0);
-        Ok(Self { program, grads, bindings, width })
+        let width = bindings
+            .iter()
+            .map(|&(p, _)| p.index().saturating_add(1))
+            .max()
+            .unwrap_or(0);
+        Ok(Self {
+            program,
+            grads,
+            bindings,
+            width,
+        })
     }
 
     /// Собирает аргументы программы из вектора состояния `x`: параметр `p` получает
@@ -94,10 +103,9 @@ impl EquationConstraint {
         let mut out: SmallVec<f64, ARG_INLINE> = SmallVec::new();
         out.resize(self.width, 0.0);
         for &(p, v) in &self.bindings {
-            let val = x
-                .get(v.index())
-                .copied()
-                .ok_or(Error::InvalidModel("equation variable outside state vector"))?;
+            let val = x.get(v.index()).copied().ok_or(Error::InvalidModel(
+                "equation variable outside state vector",
+            ))?;
             if let Some(slot) = out.get_mut(p.index()) {
                 *slot = val;
             }

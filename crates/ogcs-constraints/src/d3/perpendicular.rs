@@ -9,12 +9,12 @@
 // Математика: MATH.md §5 — Perpendicular3: â·b̂ (1 уравнение, 1 DOF).
 // Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3).
 
-use ogcs_core::{EntityId, Result};
 use crate::constraint::{AnalyticPattern, Constraint, ConstraintKind, EvalCtx};
 use crate::degeneracy::Degeneracy;
 use crate::formulation::{
     col_of, collect_vars, dir_chart, dir_dphi, dir_dtheta, put_jac, read_dir2, zero_values,
 };
+use ogcs_core::{EntityId, Result};
 
 /// Перпендикулярность: `â·b̂ = 0`. Одна невязка, снимает 1 DOF.
 /// Perpendicularity: `â·b̂ = 0`. One residual, removes 1 DOF.
@@ -65,7 +65,9 @@ impl Constraint for Perpendicular3 {
 
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         if out.is_empty() {
-            return Err(ogcs_core::Error::InvalidModel("perpendicular3: out too short"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "perpendicular3: out too short",
+            ));
         }
         let pa = read_dir2(ctx, self.a);
         let pb = read_dir2(ctx, self.b);

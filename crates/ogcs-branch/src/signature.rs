@@ -42,9 +42,16 @@
 //   bits [0..32)                 — header: number of 2D bits, u32, most significant first
 //   bits [32..32+n2)             — orient2d signs of consecutive triples (Pos → 1)
 //   bits [32+n2..32+n2+n3)       — orient3d signs of consecutive quadruples (Pos → 1)
+//
+// 2D-биты строятся только по 2D-сущностям, 3D-биты — только по 3D-сущностям с
+// тремя позиционными параметрами: проекция 3D-точки на плоскость и углы
+// направления не инвариантны к жёстким движениям в 3D.
+// 2D bits are built from 2D entities only, 3D bits from 3D entities with three
+// positional parameters only: a 3D point projected onto a plane and direction
+// angles are not invariant under rigid motions in 3D.
 
 use ogcs_core::{BitSet, EntityId};
-use ogcs_geometry::{Entity, ParamLayout};
+use ogcs_geometry::{Entity, EntityKind, ParamLayout};
 use ogcs_math::{orient2d_sign, orient3d_sign, Sign, Vec2, Vec3};
 
 /// Ширина заголовка подписи. / Signature header width.
@@ -76,6 +83,9 @@ const ANCHOR_MAX: usize = 3;
 pub struct BranchSignature {
     /// Биты подписи (формат — в шапке файла). / Signature bits (format in the file header).
     pub bits: BitSet,
+    /// Маска вырожденных ориентаций: точный ноль, знак не определён.
+    /// Mask of degenerate orientations: exact zero, the sign is undefined.
+    pub degenerate: BitSet,
     /// Хеш битов, не зависит от значений координат. / Hash of bits, independent of coordinate values.
     pub hash: u64,
 }
@@ -105,7 +115,7 @@ pub fn compute_signature<'a>(
     entities: impl IntoIterator<Item = (EntityId, &'a dyn Entity, &'a [f64])>,
     layout: &ParamLayout,
 ) -> BranchSignature {
-    let mut items: Vec<(usize, EntityId, Vec<f64>)> = Vec::new();
+    let mut items: Vec<(usize, EntityId, EntityKind, Vec<f64>)> = Vec::new();
     for (e, ent, p) in entities {
         let start = layout.entity_range(e).start;
         let take = ent.param_count().min(p.len()).min(ANCHOR_MAX);
@@ -117,21 +127,20 @@ pub fn compute_signature<'a>(
             };
             anchor.push(v);
         }
-        items.push((start, e, anchor));
+        items.push((start, e, ent.kind(), anchor));
     }
     items.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
     let mut a2: Vec<Vec2> = Vec::with_capacity(items.len());
     let mut a3: Vec<Vec3> = Vec::with_capacity(items.len());
-    for (_, _, anchor) in items.iter() {
-        if anchor.len() >= 2 {
-            let x = anchor.first().copied().unwrap_or(0.0);
-            let y = anchor.get(1).copied().unwrap_or(0.0);
-            a2.push(Vec2::new(x, y));
-        }
-        if anchor.len() >= ANCHOR_MAX {
-            let x = anchor.first().copied().unwrap_or(0.0);
-            let y = anchor.get(1).copied().unwrap_or(0.0);
+    for (_, _, kind, anchor) in items.iter() {
+        let x = anchor.first().copied().unwrap_or(0.0);
+        let y = anchor.get(1).copied().unwrap_or(0.0);
+        if is_2d_kind(*kind) {
+            if anchor.len() >= 2 {
+                a2.push(Vec2::new(x, y));
+            }
+        } else if anchor.len() >= ANCHOR_MAX {
             let z = anchor.get(2).copied().unwrap_or(0.0);
             a3.push(Vec3::new(x, y, z));
         }
@@ -141,6 +150,7 @@ pub fn compute_signature<'a>(
     let n3 = a3.len().saturating_sub(ANCHOR_MAX);
     let total = HEADER_BITS.saturating_add(n2).saturating_add(n3);
     let mut bits = BitSet::with_len(total);
+    let mut degenerate = BitSet::with_len(total);
     write_header(&mut bits, n2 as u32);
 
     for i in 0..n2 {
@@ -156,8 +166,11 @@ pub fn compute_signature<'a>(
             Some(&r) => r,
             None => continue,
         };
-        if matches!(orient2d_sign(p, q, r), Sign::Pos) {
-            bits.set(HEADER_BITS.saturating_add(i));
+        let idx = HEADER_BITS.saturating_add(i);
+        match orient2d_sign(p, q, r) {
+            Sign::Pos => bits.set(idx),
+            Sign::Neg => {}
+            Sign::Zero => degenerate.set(idx),
         }
     }
     for i in 0..n3 {
@@ -177,13 +190,39 @@ pub fn compute_signature<'a>(
             Some(&s) => s,
             None => continue,
         };
-        if matches!(orient3d_sign(p, q, r, s), Sign::Pos) {
-            bits.set(HEADER_BITS.saturating_add(n2).saturating_add(i));
+        let idx = HEADER_BITS.saturating_add(n2).saturating_add(i);
+        match orient3d_sign(p, q, r, s) {
+            Sign::Pos => bits.set(idx),
+            Sign::Neg => {}
+            Sign::Zero => degenerate.set(idx),
         }
     }
 
     let hash = hash_bits(&bits);
-    BranchSignature { bits, hash }
+    BranchSignature {
+        bits,
+        degenerate,
+        hash,
+    }
+}
+
+/// Плоский вид сущности: её якорь задан двумя координатами плоскости.
+/// A planar entity kind: its anchor is given by two plane coordinates.
+fn is_2d_kind(kind: EntityKind) -> bool {
+    matches!(
+        kind,
+        EntityKind::Point
+            | EntityKind::Line
+            | EntityKind::Circle
+            | EntityKind::Arc
+            | EntityKind::Ellipse2
+            | EntityKind::EllipticArc2
+            | EntityKind::Conic2
+            | EntityKind::Bezier2
+            | EntityKind::BSpline
+            | EntityKind::Nurbs2
+            | EntityKind::Offset2
+    )
 }
 
 /// Индексы различающихся битов двух подписей.
@@ -206,6 +245,11 @@ pub fn signatures_differ(a: &BranchSignature, b: &BranchSignature) -> Vec<usize>
     let n = a.bits.len().max(b.bits.len());
     let mut out = Vec::new();
     for i in 0..n {
+        // Вырожденная ориентация в любой из подписей знака не имеет: переворота нет.
+        // A degenerate orientation in either signature has no sign: no flip.
+        if bit_at(&a.degenerate, i) || bit_at(&b.degenerate, i) {
+            continue;
+        }
         if bit_at(&a.bits, i) != bit_at(&b.bits, i) {
             out.push(i);
         }
@@ -242,12 +286,6 @@ pub(crate) fn read_header(bits: &BitSet) -> u32 {
 }
 
 /// Хеш битов подписи (FNV-1a). / Signature bit hash (FNV-1a).
-///
-/// # Математика / Math
-/// `MATH.md` §16: подпись инвариантна к жёстким движениям, поэтому хешируются
-/// только биты и их число, но не координаты.
-/// `MATH.md` §16: the signature is rigid-motion invariant, so only bits and their
-/// count are hashed, never coordinates.
 pub(crate) fn hash_bits(bits: &BitSet) -> u64 {
     let mut h = FNV_OFFSET;
     h = mix(h, bits.len() as u64);
@@ -279,8 +317,63 @@ mod tests {
                 bits.set(HEADER_BITS.saturating_add(i));
             }
         }
+        let degenerate = BitSet::with_len(total);
         let hash = hash_bits(&bits);
-        BranchSignature { bits, hash }
+        BranchSignature {
+            bits,
+            degenerate,
+            hash,
+        }
+    }
+
+    #[test]
+    fn degenerate_orientation_is_not_a_flip() {
+        let a = signature(2, &[true, false]);
+        let mut b = signature(2, &[false, false]);
+        // В «после» знак вырожден (точный ноль): переворота быть не может.
+        // In the "after" signature the sign is degenerate (exact zero): no flip.
+        b.degenerate.set(HEADER_BITS);
+        assert!(signatures_differ(&a, &b).is_empty());
+    }
+
+    #[test]
+    fn three_dimensional_entities_have_no_2d_bits() {
+        use ogcs_core::{Arena, EntityTag};
+        use ogcs_geometry::{Direction3, ParamLayout, Point3};
+        let mut arena = Arena::<EntityTag>::new();
+        let ids: Vec<EntityId> = (0..5).map(|_| arena.insert(EntityTag)).collect();
+        let dir: EntityId = arena.insert(EntityTag);
+        let zeros = [0.0f64; 3];
+        let mut items: Vec<(EntityId, &dyn Entity, &[f64])> = Vec::new();
+        for &id in ids.iter() {
+            items.push((id, &Point3, &zeros));
+        }
+        items.push((dir, &Direction3, &zeros));
+        let layout = ParamLayout::build(items.iter().map(|(id, e, _)| (*id, *e)));
+        let sig = compute_signature(items, &layout);
+        // Только orient3d: 3D-точки не вносят 2D-битов, Direction3 пропущен.
+        // orient3d only: 3D points contribute no 2D bits, Direction3 is skipped.
+        assert_eq!(read_header(&sig.bits), 0);
+        assert_eq!(sig.bits.len(), HEADER_BITS + 2);
+    }
+
+    #[test]
+    fn planar_entities_keep_orient2d_bits() {
+        use ogcs_core::{Arena, EntityTag};
+        use ogcs_geometry::{ParamLayout, Point2};
+        let mut arena = Arena::<EntityTag>::new();
+        let ids: Vec<EntityId> = (0..3).map(|_| arena.insert(EntityTag)).collect();
+        let pts = [[0.0f64, 0.0], [1.0, 0.0], [0.0, 1.0]];
+        let items: Vec<(EntityId, &dyn Entity, &[f64])> = ids
+            .iter()
+            .zip(pts.iter())
+            .map(|(&id, p)| (id, &Point2 as &dyn Entity, p.as_slice()))
+            .collect();
+        let layout = ParamLayout::build(items.iter().map(|(id, e, _)| (*id, *e)));
+        let sig = compute_signature(items, &layout);
+        assert_eq!(read_header(&sig.bits), 1);
+        assert_eq!(sig.bits.len(), HEADER_BITS + 1);
+        assert!(!sig.degenerate.contains(HEADER_BITS));
     }
 
     #[test]

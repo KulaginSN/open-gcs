@@ -48,7 +48,6 @@ mod tolerance;
 mod units;
 
 pub use arena::Arena;
-pub use id::{SketchId, SketchTag};
 pub use bitset::BitSet;
 pub use budget::{Budget, CancellationToken, Clock, BUDGET_CHECK_EVERY, INTERACTIVE_BUDGET_US};
 pub use config::{CheckLevel, Config};
@@ -58,6 +57,7 @@ pub use id::{
     BodyId, BodyTag, ConstraintId, ConstraintTag, EntityId, EntityTag, Id, ParamId, ParamTag,
     VarId, VarTag,
 };
+pub use id::{SketchId, SketchTag};
 pub use scalar::Scalar;
 pub use small::{Ids, SmallVec};
 pub use status::{EntityStatus, SolveStatus};

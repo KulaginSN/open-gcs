@@ -694,11 +694,7 @@ fn iteration_rows(log: &IterationLog) -> Vec<IterationRow> {
             lambda: entry.lambda,
         })
         .collect();
-    rows.sort_by(|a, b| {
-        a.block
-            .cmp(&b.block)
-            .then(a.iteration.cmp(&b.iteration))
-    });
+    rows.sort_by(|a, b| a.block.cmp(&b.block).then(a.iteration.cmp(&b.iteration)));
     rows.truncate(MAX_ROWS);
     rows
 }
@@ -1094,9 +1090,27 @@ mod tests {
     #[test]
     fn series_by_block_groups_and_orders() {
         let rows = vec![
-            IterationRow { block: 2, iteration: 0, residual: 1.0, step: 0.1, lambda: 1e-3 },
-            IterationRow { block: 1, iteration: 1, residual: 0.1, step: 0.01, lambda: 1e-3 },
-            IterationRow { block: 1, iteration: 0, residual: 1.0, step: 0.1, lambda: 1e-3 },
+            IterationRow {
+                block: 2,
+                iteration: 0,
+                residual: 1.0,
+                step: 0.1,
+                lambda: 1e-3,
+            },
+            IterationRow {
+                block: 1,
+                iteration: 1,
+                residual: 0.1,
+                step: 0.01,
+                lambda: 1e-3,
+            },
+            IterationRow {
+                block: 1,
+                iteration: 0,
+                residual: 1.0,
+                step: 0.1,
+                lambda: 1e-3,
+            },
         ];
         let series = series_by_block(&rows);
         let keys: Vec<u32> = series.keys().copied().collect();
@@ -1108,9 +1122,27 @@ mod tests {
     #[test]
     fn iteration_rows_sorts_by_block_and_iteration() {
         let mut rows = vec![
-            IterationRow { block: 3, iteration: 2, residual: 1.0, step: 0.0, lambda: 0.0 },
-            IterationRow { block: 1, iteration: 5, residual: 1.0, step: 0.0, lambda: 0.0 },
-            IterationRow { block: 1, iteration: 2, residual: 1.0, step: 0.0, lambda: 0.0 },
+            IterationRow {
+                block: 3,
+                iteration: 2,
+                residual: 1.0,
+                step: 0.0,
+                lambda: 0.0,
+            },
+            IterationRow {
+                block: 1,
+                iteration: 5,
+                residual: 1.0,
+                step: 0.0,
+                lambda: 0.0,
+            },
+            IterationRow {
+                block: 1,
+                iteration: 2,
+                residual: 1.0,
+                step: 0.0,
+                lambda: 0.0,
+            },
         ];
         rows.sort_by(|a, b| a.block.cmp(&b.block).then(a.iteration.cmp(&b.iteration)));
         let keys: Vec<(u32, u32)> = rows.iter().map(|r| (r.block, r.iteration)).collect();

@@ -213,11 +213,7 @@ impl Mat3 {
     /// Из столбцов-базиса. / From basis columns.
     pub(crate) fn from_columns(x: Vec3, y: Vec3, z: Vec3) -> Self {
         Self {
-            m: [
-                [x.x, y.x, z.x],
-                [x.y, y.y, z.y],
-                [x.z, y.z, z.z],
-            ],
+            m: [[x.x, y.x, z.x], [x.y, y.y, z.y], [x.z, y.z, z.z]],
         }
     }
 

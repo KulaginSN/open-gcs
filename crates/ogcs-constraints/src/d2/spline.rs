@@ -99,7 +99,12 @@ pub struct SplineJoin {
 impl SplineJoin {
     /// Создаёт соединение. / Creates the join.
     pub fn new(a: EntityId, b: EntityId, order: Continuity) -> Self {
-        Self { a, b, order, ents: [a, b] }
+        Self {
+            a,
+            b,
+            order,
+            ents: [a, b],
+        }
     }
 }
 
@@ -108,7 +113,9 @@ impl SplineJoin {
 fn poly_point(s: &[f64], n: usize, i: usize) -> Vec2 {
     Vec2 {
         x: s.get(i.saturating_mul(2)).copied().unwrap_or(0.0),
-        y: s.get(i.saturating_mul(2).saturating_add(1)).copied().unwrap_or(0.0),
+        y: s.get(i.saturating_mul(2).saturating_add(1))
+            .copied()
+            .unwrap_or(0.0),
     }
     .min_zero(n)
 }
@@ -157,7 +164,9 @@ impl Constraint for SplineJoin {
         let na = sa.len() / 2;
         let nb = sb.len() / 2;
         if na < 2 || nb < 2 {
-            return Err(ogcs_core::Error::InvalidModel("spline join: polygon too short"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "spline join: polygon too short",
+            ));
         }
         let end_a = poly_point(sa, na, na - 1);
         let start_b = poly_point(sb, nb, 0);
@@ -173,8 +182,16 @@ impl Constraint for SplineJoin {
         let eb = next_b - start_b;
         let la = ea.norm();
         let lb = eb.norm();
-        let ua = if la > EPS_GUARD { ea * (1.0 / la) } else { Vec2::default() };
-        let ub = if lb > EPS_GUARD { eb * (1.0 / lb) } else { Vec2::default() };
+        let ua = if la > EPS_GUARD {
+            ea * (1.0 / la)
+        } else {
+            Vec2::default()
+        };
+        let ub = if lb > EPS_GUARD {
+            eb * (1.0 / lb)
+        } else {
+            Vec2::default()
+        };
         out[2] = ua.cross(ub);
         if self.order == Continuity::G1 {
             return Ok(());
@@ -187,8 +204,16 @@ impl Constraint for SplineJoin {
         let db = next2_b - next_b * 2.0 + start_b;
         let dla = da.norm();
         let dlb = db.norm();
-        let va = if dla > EPS_GUARD { da * (1.0 / dla) } else { Vec2::default() };
-        let vb = if dlb > EPS_GUARD { db * (1.0 / dlb) } else { Vec2::default() };
+        let va = if dla > EPS_GUARD {
+            da * (1.0 / dla)
+        } else {
+            Vec2::default()
+        };
+        let vb = if dlb > EPS_GUARD {
+            db * (1.0 / dlb)
+        } else {
+            Vec2::default()
+        };
         out[3] = va.cross(vb);
         Ok(())
     }
@@ -201,7 +226,9 @@ impl Constraint for SplineJoin {
         let na = sa.len() / 2;
         let nb = sb.len() / 2;
         if na < 2 || nb < 2 {
-            return Err(ogcs_core::Error::InvalidModel("spline join: polygon too short"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "spline join: polygon too short",
+            ));
         }
         let need = self.order.residual_count();
         let vars = collect_vars(ctx, &[(self.a, na * 2), (self.b, nb * 2)]);
@@ -235,8 +262,16 @@ impl Constraint for SplineJoin {
         let eb = next_b - start_b;
         let la = ea.norm();
         let lb = eb.norm();
-        let ua = if la > EPS_GUARD { ea * (1.0 / la) } else { Vec2::default() };
-        let ub = if lb > EPS_GUARD { eb * (1.0 / lb) } else { Vec2::default() };
+        let ua = if la > EPS_GUARD {
+            ea * (1.0 / la)
+        } else {
+            Vec2::default()
+        };
+        let ub = if lb > EPS_GUARD {
+            eb * (1.0 / lb)
+        } else {
+            Vec2::default()
+        };
         // ∂c/∂û_a = (û_b.y, −û_b.x), ∂c/∂û_b = perp(û_a).
         // ∂c/∂û_a = (û_b.y, −û_b.x), ∂c/∂û_b = perp(û_a).
         let ga = Vec2 { x: ub.y, y: -ub.x };
@@ -282,8 +317,16 @@ impl Constraint for SplineJoin {
         let db = next2_b - next_b * 2.0 + start_b;
         let dla = da.norm();
         let dlb = db.norm();
-        let va = if dla > EPS_GUARD { da * (1.0 / dla) } else { Vec2::default() };
-        let vb = if dlb > EPS_GUARD { db * (1.0 / dlb) } else { Vec2::default() };
+        let va = if dla > EPS_GUARD {
+            da * (1.0 / dla)
+        } else {
+            Vec2::default()
+        };
+        let vb = if dlb > EPS_GUARD {
+            db * (1.0 / dlb)
+        } else {
+            Vec2::default()
+        };
         let ha = Vec2 { x: vb.y, y: -vb.x };
         let hb = va.perp();
         let h_end_a = project_grad(ha, va, dla);
@@ -377,7 +420,12 @@ pub struct ControlPointFix {
 impl ControlPointFix {
     /// Создаёт фиксацию контрольной точки. / Creates a control point fix.
     pub fn new(spline: EntityId, index: u16, target: Vec2) -> Self {
-        Self { spline, index, target: [target.x, target.y], ents: [spline] }
+        Self {
+            spline,
+            index,
+            target: [target.x, target.y],
+            ents: [spline],
+        }
     }
 }
 
@@ -400,13 +448,17 @@ impl Constraint for ControlPointFix {
 
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         if out.len() < 2 {
-            return Err(ogcs_core::Error::InvalidModel("control point fix: out too short"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "control point fix: out too short",
+            ));
         }
         let r = ctx.layout.range(self.spline);
         let s = ctx.x.get(r.clone()).unwrap_or(&[]);
         let base = usize::from(self.index).saturating_mul(2);
         if base.saturating_add(1) >= s.len() {
-            return Err(ogcs_core::Error::InvalidModel("control point fix: index out of range"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "control point fix: index out of range",
+            ));
         }
         out[0] = s.get(base).copied().unwrap_or(0.0) - self.target[0];
         out[1] = s.get(base + 1).copied().unwrap_or(0.0) - self.target[1];
@@ -418,7 +470,9 @@ impl Constraint for ControlPointFix {
         let s = ctx.x.get(r.clone()).unwrap_or(&[]);
         let base = usize::from(self.index).saturating_mul(2);
         if base.saturating_add(1) >= s.len() {
-            return Err(ogcs_core::Error::InvalidModel("control point fix: index out of range"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "control point fix: index out of range",
+            ));
         }
         let vars = collect_vars(ctx, &[(self.spline, s.len())]);
         let ncols = vars.len();
@@ -464,7 +518,11 @@ mod tests {
 
     #[test]
     fn spline_join_counts_follow_order() {
-        let c = SplineJoin::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1), Continuity::G1);
+        let c = SplineJoin::new(
+            crate::testutil::eid_at(0),
+            crate::testutil::eid_at(1),
+            Continuity::G1,
+        );
         assert_eq!(c.residual_count(), 3);
         assert_eq!(c.dof_removed(), 3);
         assert_eq!(c.arity(), 2);

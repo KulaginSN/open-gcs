@@ -45,7 +45,12 @@ pub struct Symmetric2 {
 impl Symmetric2 {
     /// Создаёт симметрию. / Creates a symmetry constraint.
     pub fn new(a: EntityId, b: EntityId, axis: EntityId) -> Self {
-        Self { a, b, axis, ents: SmallVec::from_slice(&[a, b, axis]) }
+        Self {
+            a,
+            b,
+            axis,
+            ents: SmallVec::from_slice(&[a, b, axis]),
+        }
     }
 }
 
@@ -74,7 +79,11 @@ impl Constraint for Symmetric2 {
         let w = q - p;
         let l = w.norm();
         let r2 = if l > EPS_GUARD { u.dot(w) / l } else { 0.0 };
-        put(out, 0, scale_residual(u.cross(mid - o), ResidualKind::Length, ctx.scale))?;
+        put(
+            out,
+            0,
+            scale_residual(u.cross(mid - o), ResidualKind::Length, ctx.scale),
+        )?;
         put(out, 1, scale_residual(r2, ResidualKind::Angle, ctx.scale))
     }
     fn jacobian(&self, ctx: &EvalCtx, out: &mut JacobianBlock) -> Result<()> {
@@ -97,12 +106,7 @@ impl Constraint for Symmetric2 {
         // Row 0: ∂p = ∂q = ½perp(û); ∂o = −perp(û); the chain rule over û is added
         // on top of the direct part.
         let gp = u.perp() * (1.0 / s);
-        let mut vals: Vec<f64> = vec![
-            gp.x * 0.5,
-            gp.y * 0.5,
-            gp.x * 0.5,
-            gp.y * 0.5,
-        ];
+        let mut vals: Vec<f64> = vec![gp.x * 0.5, gp.y * 0.5, gp.x * 0.5, gp.y * 0.5];
         let mut ch0 = line_chain((mid - o).perp() * (-1.0 / s), pl);
         if let Some(v) = ch0.get_mut(0) {
             *v -= gp.x;

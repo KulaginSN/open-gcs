@@ -75,7 +75,12 @@ impl ComponentTree {
             None => None,
         };
         let idx = self.nodes.len();
-        self.nodes.push(Node { id, parent: parent_idx, children: Vec::new(), kind });
+        self.nodes.push(Node {
+            id,
+            parent: parent_idx,
+            children: Vec::new(),
+            kind,
+        });
         self.index.insert(id, idx);
         if let Some(pi) = parent_idx {
             if let Some(pnode) = self.nodes.get_mut(pi) {
@@ -89,7 +94,10 @@ impl ComponentTree {
     /// Whether the sub-assembly of this body is flexible; an unknown ID yields `false`.
     pub fn is_flexible(&self, id: BodyId) -> bool {
         match self.index.get(&id) {
-            Some(&i) => self.nodes.get(i).is_some_and(|n| n.kind == SubAssemblyKind::Flexible),
+            Some(&i) => self
+                .nodes
+                .get(i)
+                .is_some_and(|n| n.kind == SubAssemblyKind::Flexible),
             None => false,
         }
     }

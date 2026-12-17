@@ -259,11 +259,7 @@ fn entity_adjacency(n: usize, con_entities: &[Vec<u32>]) -> Vec<Vec<u32>> {
 
 /// Компоненты связности внутри множества (BFS, итеративно).
 /// Connected components inside a set (BFS, iterative).
-fn components_in_set(
-    set: &[u32],
-    adj: &[Vec<u32>],
-    s: &mut Scratch,
-) -> Result<Vec<Vec<u32>>> {
+fn components_in_set(set: &[u32], adj: &[Vec<u32>], s: &mut Scratch) -> Result<Vec<Vec<u32>>> {
     s.set_member(set);
     s.new_visit();
     let mut out: Vec<Vec<u32>> = Vec::new();

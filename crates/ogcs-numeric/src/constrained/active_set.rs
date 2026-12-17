@@ -337,7 +337,10 @@ mod tests {
     #[test]
     fn inactive_bound_does_not_change_solution() {
         let p = Fixture::square();
-        let c = HalfSpace { idx: 0, limit: 100.0 };
+        let c = HalfSpace {
+            idx: 0,
+            limit: 100.0,
+        };
         let ineq: [&dyn Inequality; 1] = [&c];
         let mut x = p.start(0.0);
         let mut ws = p.ws();

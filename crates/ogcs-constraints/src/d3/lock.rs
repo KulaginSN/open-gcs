@@ -37,9 +37,20 @@ fn frame_of(ctx: &EvalCtx, b: BodyId) -> Transform3 {
     for i in 0..FRAME_PARAMS {
         p[i] = ctx.x.get(base + i).copied().unwrap_or(0.0);
     }
-    let trans = Vec3 { x: p[0], y: p[1], z: p[2] };
-    let w = Vec3 { x: p[3], y: p[4], z: p[5] };
-    Transform3 { rot: exp_so3(w), trans }
+    let trans = Vec3 {
+        x: p[0],
+        y: p[1],
+        z: p[2],
+    };
+    let w = Vec3 {
+        x: p[3],
+        y: p[4],
+        z: p[5],
+    };
+    Transform3 {
+        rot: exp_so3(w),
+        trans,
+    }
 }
 
 /// Жёсткая фиксация двух тел: относительное преобразование постоянно.

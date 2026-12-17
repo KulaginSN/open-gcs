@@ -84,7 +84,12 @@ pub struct Distance2 {
 impl Distance2 {
     /// Создаёт размер расстояния. / Creates a distance dimension.
     pub fn new(a: EntityId, b: EntityId, value: Value) -> Self {
-        Self { a, b, value, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            value,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     /// Знак текущей стороны для знаковых форм. / The current-side sign for signed forms.
@@ -156,7 +161,11 @@ impl Constraint for Distance2 {
             (2, 2) => {
                 let dv = p2(pa) - p2(pb);
                 let l = dv.norm();
-                let w = if l > EPS_GUARD { dv * (1.0 / l) } else { Vec2 { x: 0.0, y: 0.0 } };
+                let w = if l > EPS_GUARD {
+                    dv * (1.0 / l)
+                } else {
+                    Vec2 { x: 0.0, y: 0.0 }
+                };
                 vars.extend(entity_vars(ctx.layout, self.a, 2));
                 vars.extend(entity_vars(ctx.layout, self.b, 2));
                 vals.extend_from_slice(&[w.x / s, w.y / s, -w.x / s, -w.y / s]);

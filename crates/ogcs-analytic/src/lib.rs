@@ -18,33 +18,33 @@
 #![doc = "Замкнутые формы OGCS: все ветви типовых подзадач."]
 #![doc = "OGCS closed forms: all branches of typical subproblems."]
 
+#[path = "d3/axis_align.rs"]
+mod axis_align;
+#[path = "d3/body_placement.rs"]
+mod body_placement;
 #[path = "d2/circle_tangent_three.rs"]
 mod circle_tangent_three;
 #[path = "d2/fillet.rs"]
 mod fillet;
+#[path = "d3/frame_from_points.rs"]
+mod frame_from_points;
 #[path = "d2/line_tangent_circles.rs"]
 mod line_tangent_circles;
+mod matcher;
+#[path = "d3/plane_align.rs"]
+mod plane_align;
 #[path = "d2/point_distance_angle.rs"]
 mod point_distance_angle;
 #[path = "d2/point_on_line_distance.rs"]
 mod point_on_line_distance;
 #[path = "d2/point_two_distances.rs"]
 mod point_two_distances;
-#[path = "d2/triangle.rs"]
-mod triangle;
-#[path = "d3/axis_align.rs"]
-mod axis_align;
-#[path = "d3/body_placement.rs"]
-mod body_placement;
-#[path = "d3/frame_from_points.rs"]
-mod frame_from_points;
-#[path = "d3/plane_align.rs"]
-mod plane_align;
+mod propagation;
 #[path = "d3/rigid_fit.rs"]
 mod rigid_fit;
-mod matcher;
-mod propagation;
 mod roots;
+#[path = "d2/triangle.rs"]
+mod triangle;
 
 pub use crate::axis_align::{align_axes, AxisData};
 pub use crate::body_placement::{place_body, MateSpec};

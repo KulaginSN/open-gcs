@@ -94,7 +94,11 @@ impl TrustRegion {
         for v in out.iter_mut() {
             *v = 0.0;
         }
-        if n == 0 || g.len() != n || !all_finite(g) || !self.radius.is_finite() || self.radius <= 0.0
+        if n == 0
+            || g.len() != n
+            || !all_finite(g)
+            || !self.radius.is_finite()
+            || self.radius <= 0.0
         {
             return;
         }
@@ -159,13 +163,7 @@ impl TrustRegion {
 ///
 /// Буферы передаются вызывающим; аллокаций внутри нет.
 /// The buffers are supplied by the caller; there are no allocations inside.
-pub(crate) fn dogleg_combine(
-    cauchy: &[f64],
-    gn: &[f64],
-    g: &[f64],
-    radius: f64,
-    out: &mut [f64],
-) {
+pub(crate) fn dogleg_combine(cauchy: &[f64], gn: &[f64], g: &[f64], radius: f64, out: &mut [f64]) {
     let n = out.len();
     for v in out.iter_mut() {
         *v = 0.0;

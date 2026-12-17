@@ -21,9 +21,7 @@ use ogcs_core::{Result, SmallVec};
 use ogcs_math::{Transform3, Vec3};
 
 use crate::axis_align::{directions_match, rotation_between, shift};
-use crate::frame_from_points::{
-    finite3, make_transform, mul3, norm3, quat_rotate, sub3,
-};
+use crate::frame_from_points::{finite3, make_transform, mul3, norm3, quat_rotate, sub3};
 use crate::plane_align::PlaneData;
 use crate::point_two_distances::{lin_eps, scale_of, TAU_ANGULAR};
 use crate::AxisData;
@@ -66,10 +64,7 @@ pub struct MateSpec {
 /// ветвь не удовлетворяет всем сопряжениям.
 /// `InvalidModel` — zero axis directions. An empty set means no branch satisfies
 /// all mates.
-pub fn place_body(
-    mates: &[MateSpec],
-    current: &Transform3,
-) -> Result<SmallVec<Transform3, 4>> {
+pub fn place_body(mates: &[MateSpec], current: &Transform3) -> Result<SmallVec<Transform3, 4>> {
     let mut out: SmallVec<Transform3, 4> = SmallVec::new();
     if mates.is_empty() {
         out.push(current.clone());

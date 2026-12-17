@@ -108,7 +108,7 @@ pub(crate) const ORACLE_MAX_ARITY: usize = 4;
 
 /// Полная окружность, рад. Геометрическая константа, не допуск.
 /// Full turn, radians. A geometric constant, not a tolerance.
-pub(crate) const TAU: f64 = 6.283_185_307_179_586_476_925_286_766_559;
+pub(crate) const TAU: f64 = 2.0 * std::f64::consts::PI;
 
 /// Минимальная длина отрезка в «корректных» генерируемых моделях:
 /// держим сущности вдали от вырождения `L → 0` (`MATH.md` §4).
@@ -143,7 +143,10 @@ pub(crate) fn add_point3(m: &mut Model, p: [f64; 3]) -> EntityId {
 /// Добавляет кадр 3D: перенос + единичный кватернион (`MATH.md` §2, D-015).
 /// Adds a 3D frame: translation plus a unit quaternion (`MATH.md` §2, D-015).
 pub(crate) fn add_frame3(m: &mut Model, t: [f64; 3], q: [f64; 4]) -> EntityId {
-    m.add_entity_obj(Box::new(Frame3), &[t[0], t[1], t[2], q[0], q[1], q[2], q[3]])
+    m.add_entity_obj(
+        Box::new(Frame3),
+        &[t[0], t[1], t[2], q[0], q[1], q[2], q[3]],
+    )
 }
 
 /// Закрепляет точку в заданных координатах. / Pins a point at given coordinates.
@@ -336,8 +339,7 @@ fn grow3(lo: &mut [f64; 3], hi: &mut [f64; 3], p: &[f64]) {
 /// Радиус дуги «центр + две точки» (`MATH.md` §2).
 /// Radius of a "centre + two points" arc (`MATH.md` §2).
 fn arc_radius(p: &[f64]) -> f64 {
-    let (Some(&cx), Some(&cy), Some(&px), Some(&py)) =
-        (p.first(), p.get(1), p.get(2), p.get(3))
+    let (Some(&cx), Some(&cy), Some(&px), Some(&py)) = (p.first(), p.get(1), p.get(2), p.get(3))
     else {
         return 0.0;
     };
@@ -353,7 +355,7 @@ pub(crate) fn circle_circle(c1: Vec2, r1: f64, c2: Vec2, r2: f64, sign: f64) -> 
     let dx = c2.x - c1.x;
     let dy = c2.y - c1.y;
     let d = dx.hypot(dy);
-    if !(d > EPS_GUARD) || d > r1 + r2 || d < (r1 - r2).abs() {
+    if d.is_nan() || d <= EPS_GUARD || d > r1 + r2 || d < (r1 - r2).abs() {
         return None;
     }
     let ex = dx / d;
@@ -553,7 +555,10 @@ mod tests {
                 detected |= c.degeneracy(&ctx).is_some();
             }
         }
-        assert!(detected, "degeneracy must be reported / вырождение обязано быть найдено");
+        assert!(
+            detected,
+            "degeneracy must be reported / вырождение обязано быть найдено"
+        );
     }
 
     #[test]

@@ -257,7 +257,8 @@ fn build_sketch(seed: u64, n: usize) -> Model {
             }
             1 => {
                 if let (Some(ia), Some(ib)) = (pick(&points, &mut rng), pick(&points, &mut rng)) {
-                    let d = point_distance(&m, ia, ib) * (1.0 + rng.range(-VALUE_JITTER, VALUE_JITTER));
+                    let d =
+                        point_distance(&m, ia, ib) * (1.0 + rng.range(-VALUE_JITTER, VALUE_JITTER));
                     distance(&mut m, ia, ib, d);
                 }
             }
@@ -398,9 +399,7 @@ fn build_assembly(seed: u64, bodies: usize) -> Model {
             positions.get(a1),
             positions.get(b1),
         ) {
-            let d = (pa[0] - pb[0])
-                .hypot(pa[1] - pb[1])
-                .hypot(pa[2] - pb[2]);
+            let d = (pa[0] - pb[0]).hypot(pa[1] - pb[1]).hypot(pa[2] - pb[2]);
             distance3(&mut m, ia, ib, d);
         }
         i = i.saturating_add(1);

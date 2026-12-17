@@ -17,9 +17,7 @@
 //! A failed check raises `assert!`: this is level-8 test infrastructure and the
 //! contract functions return `()`. The crate is never linked into production.
 
-use crate::fixtures::{
-    param_slice, scale_of, scratch_len, FD_H_REL, TAU_RANK,
-};
+use crate::fixtures::{param_slice, scale_of, scratch_len, FD_H_REL, TAU_RANK};
 use crate::oracle::verify_solution;
 use ogcs_branch::BranchSignature;
 use ogcs_constraints::EvalCtx;
@@ -194,9 +192,7 @@ fn row_plan(m: &Model) -> Result<RowPlan> {
     let mut scratch = vec![0.0; scratch_len(m)];
     let mut rows = 0usize;
     for id in &entities {
-        let e = m
-            .entity(*id)
-            .ok_or(Error::DanglingRef { entity: *id })?;
+        let e = m.entity(*id).ok_or(Error::DanglingRef { entity: *id })?;
         let p = param_slice(m, x, *id)?;
         let k = e.internal_residuals(p, &mut scratch);
         rows = rows
@@ -220,7 +216,14 @@ fn row_plan(m: &Model) -> Result<RowPlan> {
 
 /// Вычисляет все невязки в порядке плана; без аллокаций.
 /// Evaluates all residuals in plan order; allocation-free.
-fn eval_all(m: &Model, x: &[f64], plan: &RowPlan, tol: &Tolerances, scale: f64, out: &mut [f64]) -> Result<()> {
+fn eval_all(
+    m: &Model,
+    x: &[f64],
+    plan: &RowPlan,
+    tol: &Tolerances,
+    scale: f64,
+    out: &mut [f64],
+) -> Result<()> {
     let layout = m.layout();
     let ctx = EvalCtx {
         x,
@@ -230,9 +233,7 @@ fn eval_all(m: &Model, x: &[f64], plan: &RowPlan, tol: &Tolerances, scale: f64, 
     };
     let mut pos = 0usize;
     for id in &plan.entities {
-        let e = m
-            .entity(*id)
-            .ok_or(Error::DanglingRef { entity: *id })?;
+        let e = m.entity(*id).ok_or(Error::DanglingRef { entity: *id })?;
         let p = param_slice(m, x, *id)?;
         let tail = out
             .get_mut(pos..)
@@ -268,7 +269,9 @@ fn dense_fd_jacobian(m: &Model) -> Result<(Vec<f64>, usize, usize)> {
         return Ok((Vec::new(), 0, 0));
     }
     if cols > DOF_DENSE_COLS {
-        return Err(Error::InvalidModel("testkit: too many variables for the DOF oracle"));
+        return Err(Error::InvalidModel(
+            "testkit: too many variables for the DOF oracle",
+        ));
     }
     let plan = row_plan(m)?;
     let rows = plan.rows;
@@ -276,7 +279,9 @@ fn dense_fd_jacobian(m: &Model) -> Result<(Vec<f64>, usize, usize)> {
         return Ok((Vec::new(), 0, cols));
     }
     if rows > DOF_DENSE_ROWS {
-        return Err(Error::InvalidModel("testkit: too many rows for the DOF oracle"));
+        return Err(Error::InvalidModel(
+            "testkit: too many rows for the DOF oracle",
+        ));
     }
     let size = rows
         .checked_mul(cols)

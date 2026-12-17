@@ -308,7 +308,13 @@ pub fn dulmage_mendelsohn(g: &Bipartite, m: &Matching) -> DmDecomposition {
         coarse_var.push(vars);
     }
 
-    DmDecomposition { over_eq, well_eq, under_var, coarse_eq, coarse_var }
+    DmDecomposition {
+        over_eq,
+        well_eq,
+        under_var,
+        coarse_eq,
+        coarse_var,
+    }
 }
 
 #[cfg(test)]

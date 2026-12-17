@@ -63,8 +63,8 @@ use ogcs_core::{Error, Result, SolveStatus};
 
 use crate::panic_guard::guard;
 use crate::types::{
-    PROFILE_INTERACTIVE, PROFILE_PRECISE, PROFILE_ROBUST, STATUS_FAILED, STATUS_PARTIAL, STATUS_SOLVED,
-    STATUS_TIMEOUT,
+    PROFILE_INTERACTIVE, PROFILE_PRECISE, PROFILE_ROBUST, STATUS_FAILED, STATUS_PARTIAL,
+    STATUS_SOLVED, STATUS_TIMEOUT,
 };
 
 /// Шаг времени интерактивного кадра по умолчанию, секунды (`MATH.md` §19).
@@ -143,12 +143,7 @@ pub unsafe extern "C" fn ogcs_add_point(s: *mut OgcsSession, x: f64, y: f64) -> 
 /// При ошибке возвращается 0, текст — в последней ошибке.
 /// On error 0 is returned; the text is in the last error.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn ogcs_add_distance(
-    s: *mut OgcsSession,
-    a: u64,
-    b: u64,
-    d: f64,
-) -> u64 {
+pub unsafe extern "C" fn ogcs_add_distance(s: *mut OgcsSession, a: u64, b: u64, d: f64) -> u64 {
     let mut handle: u64 = 0;
     let code = guard(AssertUnwindSafe(|| match add_distance_impl(s, a, b, d) {
         Ok(h) => {
@@ -374,10 +369,7 @@ mod tests {
     #[test]
     fn null_session_gives_zero_handles() {
         assert_eq!(unsafe { ogcs_add_point(ptr::null_mut(), 1.0, 2.0) }, 0);
-        assert_eq!(
-            unsafe { ogcs_add_distance(ptr::null_mut(), 1, 2, 3.0) },
-            0
-        );
+        assert_eq!(unsafe { ogcs_add_distance(ptr::null_mut(), 1, 2, 3.0) }, 0);
     }
 
     #[test]

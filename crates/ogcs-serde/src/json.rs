@@ -90,7 +90,7 @@ pub fn from_json(s: &str) -> Result<Model> {
 }
 
 /// Обобщённая запись значения в JSON-конверт. / Generic value writing into a JSON envelope.
-fn to_json_value<T: Serialize>(m: &T, pretty: bool) -> Result<String> {
+pub(crate) fn to_json_value<T: Serialize>(m: &T, pretty: bool) -> Result<String> {
     let root = serde_json::to_value(m)
         .map_err(|_| Error::InvalidModel("serde: model is not json-serializable"))?;
     check_tree(&root)?;
@@ -103,13 +103,12 @@ fn to_json_value<T: Serialize>(m: &T, pretty: bool) -> Result<String> {
         serde_json::to_string_pretty(&env)
             .map_err(|_| Error::InvalidModel("serde: json pretty printing failure"))
     } else {
-        serde_json::to_string(&env)
-            .map_err(|_| Error::InvalidModel("serde: json printing failure"))
+        serde_json::to_string(&env).map_err(|_| Error::InvalidModel("serde: json printing failure"))
     }
 }
 
 /// Обобщённое чтение значения из JSON-конверта. / Generic value reading from a JSON envelope.
-fn from_json_str<T: DeserializeOwned>(s: &str) -> Result<T> {
+pub(crate) fn from_json_str<T: DeserializeOwned>(s: &str) -> Result<T> {
     let env: Envelope = serde_json::from_str(s)
         .map_err(|_| Error::InvalidModel("serde: malformed json document"))?;
     if env.format != FORMAT_TAG {
@@ -180,7 +179,10 @@ mod tests {
     #[test]
     fn json_encoding_is_deterministic() {
         let f = fixture();
-        assert_eq!(to_json_value(&f, true).unwrap(), to_json_value(&f, true).unwrap());
+        assert_eq!(
+            to_json_value(&f, true).unwrap(),
+            to_json_value(&f, true).unwrap()
+        );
     }
 
     #[test]

@@ -144,6 +144,7 @@ pub(crate) fn signature_of(
 pub(crate) fn empty_signature() -> BranchSignature {
     BranchSignature {
         bits: BitSet::with_len(0),
+        degenerate: BitSet::with_len(0),
         hash: 0,
     }
 }

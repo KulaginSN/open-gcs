@@ -46,15 +46,12 @@ use crate::workspace::{assemble, tspmv, Workspace};
 /// # Сложность / Complexity
 /// O(iters · (nnz + n²)), память O(n²); итеративно, все буферы выделяются до цикла.
 /// O(iters · (nnz + n²)), memory O(n²); iterative, all buffers allocated before the loop.
-pub fn bfgs(
-    p: &dyn Problem,
-    x: &mut [f64],
-    ws: &mut Workspace,
-    b: &Budget,
-) -> Result<SolveStats> {
+pub fn bfgs(p: &dyn Problem, x: &mut [f64], ws: &mut Workspace, b: &Budget) -> Result<SolveStats> {
     let (n, m) = dims(p, x)?;
     if n > DENSE_LIMIT {
-        return Err(Error::InvalidModel("numeric: bfgs needs a small block, use lbfgs"));
+        return Err(Error::InvalidModel(
+            "numeric: bfgs needs a small block, use lbfgs",
+        ));
     }
     if n == 0 {
         return Ok(stats(0, 0.0, 0.0, 0, SolveStatus::Solved));
@@ -140,8 +137,7 @@ pub fn bfgs(
                         let si = v_at(&s_prev, i);
                         let sj = v_at(&s_prev, j);
                         let cur = at(&h, i, j, n);
-                        let v = cur - rho * (si * v_at(&u, j) + v_at(&u, i) * sj)
-                            + beta * si * sj;
+                        let v = cur - rho * (si * v_at(&u, j) + v_at(&u, i) * sj) + beta * si * sj;
                         set(&mut h, i, j, n, v);
                     }
                 }

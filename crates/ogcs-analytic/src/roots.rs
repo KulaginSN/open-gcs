@@ -69,16 +69,7 @@ pub struct BranchSet {
 pub(crate) fn arity_supported(n_out: usize, n_params: usize) -> bool {
     matches!(
         (n_out, n_params),
-        (2, 6)
-            | (2, 5)
-            | (2, 7)
-            | (4, 6)
-            | (3, 9)
-            | (6, 3)
-            | (7, 9)
-            | (6, 9)
-            | (7, 13)
-            | (7, 12)
+        (2, 6) | (2, 5) | (2, 7) | (4, 6) | (3, 9) | (6, 3) | (7, 9) | (6, 9) | (7, 13) | (7, 12)
     )
 }
 
@@ -99,14 +90,18 @@ pub(crate) fn arity_supported(n_out: usize, n_params: usize) -> bool {
 /// `InvalidModel` — `params`/`inputs` mismatch, unsupported shape, degenerate data.
 pub fn enumerate_branches(inv: &AnalyticInvocation, x: &[f64]) -> Result<BranchSet> {
     if inv.params.len() != inv.inputs.len() {
-        return Err(Error::InvalidModel("analytic: params/inputs length mismatch"));
+        return Err(Error::InvalidModel(
+            "analytic: params/inputs length mismatch",
+        ));
     }
     if !arity_supported(inv.outputs.len(), inv.params.len()) {
         return Err(Error::InvalidModel("analytic: unsupported pattern arity"));
     }
     for &v in inv.params.iter() {
         if !v.is_finite() {
-            return Err(Error::InvalidModel("analytic: non-finite pattern parameter"));
+            return Err(Error::InvalidModel(
+                "analytic: non-finite pattern parameter",
+            ));
         }
     }
     let p = &inv.params;
@@ -284,10 +279,7 @@ fn frame_quat_from_axes(a: AxisData, b: AxisData, flip: bool) -> Result<[f64; 4]
 
 /// Перенос совмещения осей. / Axis alignment translation.
 fn translation_of_axes(a: AxisData, b: AxisData, q: [f64; 4]) -> Vec3 {
-    crate::frame_from_points::sub3(
-        b.origin,
-        crate::frame_from_points::quat_rotate(q, a.origin),
-    )
+    crate::frame_from_points::sub3(b.origin, crate::frame_from_points::quat_rotate(q, a.origin))
 }
 
 /// Упорядочивание кандидатов по близости к текущему состоянию.

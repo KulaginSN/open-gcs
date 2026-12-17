@@ -22,7 +22,7 @@ OGCS — решатель геометрических ограничений д
 ```bash
 cargo build --workspace                              # сборка всего workspace
 cargo check --workspace --all-targets                # проверка (без ошибок и предупреждений)
-cargo test --no-fail-fast --workspace                # все тесты (2177 passed, 0 failed)
+cargo test --no-fail-fast --workspace                # все тесты (2197 passed, 0 failed)
 cargo build -p ogcs-cli && ./target/debug/ogcs-cli   # CLI (solve, analyze, bench, convert)
 ```
 
@@ -64,13 +64,23 @@ cargo run -p ogcs-viewer -- /tmp/sketch.json
 | `tools/ogcs-viewer` | внеэкранный просмотрщик и текстовый отчёт |
 | `tests/` | determinism / integration / metamorphic / regression |
 
+## Бенчмарки
+
+`bench/run.sh` генерирует модели `ogcs-gen` (виды `sketch2d`, `assembly3d`) и пишет CSV
+с временем решения и столбцом `status` (статус `ogcs-cli solve --reference`):
+`Solved` — все блоки решены из эталона ветви, `PartiallySolved` — часть блоков не решена
+или обнаружен переворот ветви, `Conflicting` — найдены MUS-конфликты, `Timeout` — исчерпан
+бюджет итераций. Вид `pathological` — диагностический корпус с намеренными конфликтами
+(одна пара прямых с разными значениями ограничений при `n ≥ 200`), в замеры производительности
+он не входит и запускается отдельно: `bench/run.sh --kinds pathological`.
+
 ## Статус
 
 Состояние на момент последней проверки:
 
 - `cargo check --workspace --all-targets` — успешно, **0 ошибок и 0 предупреждений**.
 - `cargo build --workspace` — успешно.
-- `cargo test --no-fail-fast --workspace` — **2177 passed, 0 failed, 3 ignored**.
+- `cargo test --no-fail-fast --workspace` — **2197 passed, 0 failed, 3 ignored**.
   Все крейты, привязки и инструменты зелёные. Ранее падавшие 14 тестов в 6 нижних крейтах
   (`ogcs-analytic`, `ogcs-branch`, `ogcs-graph`, `ogcs-kinematics`, `ogcs-numeric`,
   `ogcs-planner`) исправлены: уточнены данные/ожидания неверных тестов и исправлены
@@ -82,7 +92,6 @@ cargo run -p ogcs-viewer -- /tmp/sketch.json
 
 ### Известные ограничения
 
-- `ogcs-cli`: `--help` не является командой — печатается usage и возвращается код 1.
 - `ogcs-viewer`: окно не создаётся (`eframe` вне allowlist), кадр рисуется вне экрана;
   таблицы кластеров и итераций всегда пусты (журнал итераций и жёсткие кластеры не входят
   в `SolveReport`/`Decomposition`); вывод ограничен `MAX_ROWS = 512`,

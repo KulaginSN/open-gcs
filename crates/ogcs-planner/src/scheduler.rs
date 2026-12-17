@@ -144,8 +144,12 @@ fn waves_are_consistent(plan: &Plan, w: &[Vec<u32>]) -> bool {
     let mut seen: usize = 0;
     for (li, wave) in w.iter().enumerate() {
         for &s in wave.iter() {
-            let Ok(su) = usize::try_from(s) else { return false };
-            let Some(slot) = level_of.get_mut(su) else { return false };
+            let Ok(su) = usize::try_from(s) else {
+                return false;
+            };
+            let Some(slot) = level_of.get_mut(su) else {
+                return false;
+            };
             if *slot != usize::MAX {
                 return false;
             }
@@ -157,10 +161,16 @@ fn waves_are_consistent(plan: &Plan, w: &[Vec<u32>]) -> bool {
         return false;
     }
     for (i, ds) in plan.deps.iter().enumerate() {
-        let Some(&li) = level_of.get(i) else { return false };
+        let Some(&li) = level_of.get(i) else {
+            return false;
+        };
         for &p in ds.iter() {
-            let Ok(pu) = usize::try_from(p) else { return false };
-            let Some(&pl) = level_of.get(pu) else { return false };
+            let Ok(pu) = usize::try_from(p) else {
+                return false;
+            };
+            let Some(&pl) = level_of.get(pu) else {
+                return false;
+            };
             if pl >= li {
                 return false;
             }
@@ -186,7 +196,9 @@ pub(crate) fn index_usize(i: u32) -> Result<usize> {
 pub(crate) fn adjacency(plan: &Plan) -> Result<Adjacency> {
     let n = plan.steps.len();
     if plan.deps.len() != n {
-        return Err(Error::InvalidModel("plan: deps length does not match steps"));
+        return Err(Error::InvalidModel(
+            "plan: deps length does not match steps",
+        ));
     }
     let mut succ: Vec<SmallVec<u32, 4>> = Vec::with_capacity(n);
     for _ in 0..n {
@@ -342,8 +354,12 @@ mod tests {
         let mut seen: Vec<bool> = vec![false; plan.steps.len()];
         for wave in w {
             for &s in wave {
-                let Ok(su) = usize::try_from(s) else { return false };
-                let Some(flag) = seen.get_mut(su) else { return false };
+                let Ok(su) = usize::try_from(s) else {
+                    return false;
+                };
+                let Some(flag) = seen.get_mut(su) else {
+                    return false;
+                };
                 if *flag {
                     return false;
                 }
@@ -357,17 +373,25 @@ mod tests {
         let mut level_of: Vec<usize> = vec![usize::MAX; plan.steps.len()];
         for (li, wave) in w.iter().enumerate() {
             for &s in wave {
-                let Ok(su) = usize::try_from(s) else { return false };
+                let Ok(su) = usize::try_from(s) else {
+                    return false;
+                };
                 if let Some(slot) = level_of.get_mut(su) {
                     *slot = li;
                 }
             }
         }
         for (i, ds) in plan.deps.iter().enumerate() {
-            let Some(&li) = level_of.get(i) else { return false };
+            let Some(&li) = level_of.get(i) else {
+                return false;
+            };
             for &p in ds.iter() {
-                let Ok(pu) = usize::try_from(p) else { return false };
-                let Some(&pl) = level_of.get(pu) else { return false };
+                let Ok(pu) = usize::try_from(p) else {
+                    return false;
+                };
+                let Some(&pl) = level_of.get(pu) else {
+                    return false;
+                };
                 if pl >= li {
                     return false;
                 }

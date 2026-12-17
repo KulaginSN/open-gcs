@@ -35,7 +35,12 @@ pub struct Midpoint2 {
 impl Midpoint2 {
     /// Создаёт ограничение середины. / Creates a midpoint constraint.
     pub fn new(m: EntityId, a: EntityId, b: EntityId) -> Self {
-        Self { m, a, b, ents: SmallVec::from_slice(&[m, a, b]) }
+        Self {
+            m,
+            a,
+            b,
+            ents: SmallVec::from_slice(&[m, a, b]),
+        }
     }
 }
 
@@ -71,8 +76,18 @@ impl Constraint for Midpoint2 {
         vars.extend(entity_vars(ctx.layout, self.b, 2));
         let h = 0.5 / s;
         let vals = [
-            1.0 / s, 0.0, -h, 0.0, -h, 0.0, //
-            0.0, 1.0 / s, 0.0, -h, 0.0, -h,
+            1.0 / s,
+            0.0,
+            -h,
+            0.0,
+            -h,
+            0.0, //
+            0.0,
+            1.0 / s,
+            0.0,
+            -h,
+            0.0,
+            -h,
         ];
         fill_block(out, &vars, &vals);
         Ok(())

@@ -536,7 +536,10 @@ mod tests {
             let back = (r * r).to_f64();
             assert!((back - v).abs() <= 1e-28 * v.max(1.0), "v={v}, back={back}");
         }
-        assert_eq!(Dd::from_f64(-1.0).sqrt().to_f64().to_bits(), 0.0f64.to_bits());
+        assert_eq!(
+            Dd::from_f64(-1.0).sqrt().to_f64().to_bits(),
+            0.0f64.to_bits()
+        );
     }
 
     #[test]

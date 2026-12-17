@@ -108,7 +108,13 @@ impl MotionStudy {
     /// # Сложность / Complexity
     /// O(steps × стоимость решения блока); обход итеративный, без рекурсии.
     /// O(steps × block solve cost); iterative traversal, no recursion.
-    pub fn run_with(&self, m: &Mechanism, model_in: &mut Model, e: &mut Engine, b: &Budget) -> Result<Trajectory> {
+    pub fn run_with(
+        &self,
+        m: &Mechanism,
+        model_in: &mut Model,
+        e: &mut Engine,
+        b: &Budget,
+    ) -> Result<Trajectory> {
         if !self.t0.is_finite() || !self.t1.is_finite() || self.t1 < self.t0 {
             return Err(Error::InvalidModel("kinematics: invalid time interval"));
         }
@@ -119,7 +125,9 @@ impl MotionStudy {
         let layout = model.layout();
         let mut x = model.params().to_vec();
         if x.is_empty() {
-            return Err(Error::InvalidModel("kinematics: snapshot has no parameters"));
+            return Err(Error::InvalidModel(
+                "kinematics: snapshot has no parameters",
+            ));
         }
         let scale = model.scale();
         let scale = if scale.is_finite() && scale > 0.0 {

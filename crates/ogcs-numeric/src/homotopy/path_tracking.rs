@@ -167,7 +167,9 @@ impl PathTracker {
 /// Проверка допустимости шага продолжения. / Validity check of a continuation step.
 pub(crate) fn validate_step(ds: f64, ds_min: f64) -> Result<()> {
     if !ds.is_finite() || !ds_min.is_finite() || ds_min <= 0.0 || ds < ds_min {
-        return Err(Error::InvalidModel("numeric: continuation step below the minimum"));
+        return Err(Error::InvalidModel(
+            "numeric: continuation step below the minimum",
+        ));
     }
     Ok(())
 }

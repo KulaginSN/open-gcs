@@ -450,7 +450,10 @@ mod tests {
     fn step_out_of_range_returns_safe_fallback() {
         let p = chain();
         assert!(matches!(p.step(99), Step::Verify { scope: Scope::All }));
-        assert!(matches!(p.step(u32::MAX), Step::Verify { scope: Scope::All }));
+        assert!(matches!(
+            p.step(u32::MAX),
+            Step::Verify { scope: Scope::All }
+        ));
     }
 
     #[test]

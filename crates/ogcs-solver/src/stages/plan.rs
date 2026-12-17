@@ -19,7 +19,7 @@ use std::sync::Arc;
 use ogcs_core::Error;
 use ogcs_planner::build_plan;
 
-use crate::pipeline::{Stage, StageOutcome, SolveCtx};
+use crate::pipeline::{SolveCtx, Stage, StageOutcome};
 
 /// Стадия планирования. / Planning stage.
 pub struct PlanStage;

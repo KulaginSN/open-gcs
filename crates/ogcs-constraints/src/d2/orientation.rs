@@ -39,7 +39,10 @@ pub struct Horizontal2 {
 impl Horizontal2 {
     /// Создаёт горизонтальность. / Creates a horizontality constraint.
     pub fn new(line: EntityId) -> Self {
-        Self { line, ents: SmallVec::from_slice(&[line]) }
+        Self {
+            line,
+            ents: SmallVec::from_slice(&[line]),
+        }
     }
 }
 
@@ -58,11 +61,18 @@ impl Constraint for Horizontal2 {
     }
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         let p = need_params(ctx, self.line, 4)?;
-        put(out, 0, scale_residual(line2_dir(p).y, ResidualKind::Angle, ctx.scale))
+        put(
+            out,
+            0,
+            scale_residual(line2_dir(p).y, ResidualKind::Angle, ctx.scale),
+        )
     }
     fn jacobian(&self, ctx: &EvalCtx, out: &mut JacobianBlock) -> Result<()> {
         let p = need_params(ctx, self.line, 4)?;
-        let g = Vec2 { x: 0.0, y: safe_scale(ctx.scale) };
+        let g = Vec2 {
+            x: 0.0,
+            y: safe_scale(ctx.scale),
+        };
         let vars = entity_vars(ctx.layout, self.line, 4);
         let vals = line_chain(g, p);
         fill_block(out, &vars, &vals);
@@ -90,7 +100,10 @@ pub struct Vertical2 {
 impl Vertical2 {
     /// Создаёт вертикальность. / Creates a verticality constraint.
     pub fn new(line: EntityId) -> Self {
-        Self { line, ents: SmallVec::from_slice(&[line]) }
+        Self {
+            line,
+            ents: SmallVec::from_slice(&[line]),
+        }
     }
 }
 
@@ -109,11 +122,18 @@ impl Constraint for Vertical2 {
     }
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         let p = need_params(ctx, self.line, 4)?;
-        put(out, 0, scale_residual(line2_dir(p).x, ResidualKind::Angle, ctx.scale))
+        put(
+            out,
+            0,
+            scale_residual(line2_dir(p).x, ResidualKind::Angle, ctx.scale),
+        )
     }
     fn jacobian(&self, ctx: &EvalCtx, out: &mut JacobianBlock) -> Result<()> {
         let p = need_params(ctx, self.line, 4)?;
-        let g = Vec2 { x: safe_scale(ctx.scale), y: 0.0 };
+        let g = Vec2 {
+            x: safe_scale(ctx.scale),
+            y: 0.0,
+        };
         let vars = entity_vars(ctx.layout, self.line, 4);
         let vals = line_chain(g, p);
         fill_block(out, &vars, &vals);
@@ -145,7 +165,11 @@ pub struct Parallel2 {
 impl Parallel2 {
     /// Создаёт параллельность. / Creates a parallelism constraint.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 }
 
@@ -223,7 +247,11 @@ pub struct Perpendicular2 {
 impl Perpendicular2 {
     /// Создаёт перпендикулярность. / Creates a perpendicularity constraint.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 }
 
@@ -284,7 +312,11 @@ pub struct Collinear2 {
 impl Collinear2 {
     /// Создаёт коллинеарность. / Creates a collinearity constraint.
     pub fn new(point: EntityId, line: EntityId) -> Self {
-        Self { point, line, ents: SmallVec::from_slice(&[point, line]) }
+        Self {
+            point,
+            line,
+            ents: SmallVec::from_slice(&[point, line]),
+        }
     }
 }
 

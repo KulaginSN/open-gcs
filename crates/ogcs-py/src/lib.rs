@@ -256,11 +256,10 @@ impl PySession {
         if a == INVALID_HANDLE || b == INVALID_HANDLE || !d.is_finite() {
             return INVALID_HANDLE;
         }
-        match self.inner.add_distance(
-            EntityHandle::from_u64(a),
-            EntityHandle::from_u64(b),
-            d,
-        ) {
+        match self
+            .inner
+            .add_distance(EntityHandle::from_u64(a), EntityHandle::from_u64(b), d)
+        {
             Ok(h) => h.as_u64(),
             Err(_) => INVALID_HANDLE,
         }
@@ -499,10 +498,7 @@ mod tests {
     fn solved_status_maps_to_zero() {
         assert_eq!(status_code(SolveStatus::Solved), STATUS_SOLVED);
         assert_eq!(status_code(SolveStatus::Timeout), STATUS_TIMEOUT);
-        assert_eq!(
-            status_code(SolveStatus::PartiallySolved),
-            STATUS_PARTIAL
-        );
+        assert_eq!(status_code(SolveStatus::PartiallySolved), STATUS_PARTIAL);
     }
 
     #[test]

@@ -209,7 +209,12 @@ mod tests {
             (id[2], 2, &[2.0, 0.0]),
         ]);
         let got = detect(&Carrier(id.clone()), &c.eval());
-        assert_eq!(got, Some(Degeneracy::CollapsedTriangle { pts: [id[0], id[1], id[2]] }));
+        assert_eq!(
+            got,
+            Some(Degeneracy::CollapsedTriangle {
+                pts: [id[0], id[1], id[2]]
+            })
+        );
     }
 
     #[test]

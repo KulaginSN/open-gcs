@@ -35,15 +35,22 @@ use ogcs_diagnostics::Report;
 
 // ── main.rs — команды ─────────────────────────────────────────────────────
 enum Cmd {
-    Solve   { file: PathBuf, profile: String, threads: usize, out: Option<PathBuf> },
+    Help,
+    Solve   { file: PathBuf, profile: String, threads: usize, out: Option<PathBuf>,
+              reference: Option<PathBuf>, json: bool },
     Analyze { file: PathBuf, json: bool },           // DOF, конфликты, избыточность
     Bench   { dir: PathBuf, repeat: u32 },
     Convert { from: PathBuf, to: PathBuf },          // json ⇄ binary
 }
 
-fn main() -> ogcs_core::Result<()>;
-fn cmd_solve(file: &Path, settings: Settings, out: Option<&Path>) -> ogcs_core::Result<Report>;
+fn main() -> ogcs_core::Result<()>;                  // коды: 0 — успех, 1 — ошибка выполнения, 2 — аргументы
+fn cmd_solve(file: &Path, settings: Settings, out: Option<&Path>, reference: Option<&Path>)
+    -> ogcs_core::Result<SolveReport>;
 fn cmd_analyze(file: &Path, as_json: bool) -> ogcs_core::Result<()>;
 fn cmd_bench(dir: &Path, repeat: u32) -> ogcs_core::Result<()>;
 fn cmd_convert(from: &Path, to: &Path) -> ogcs_core::Result<()>;
+
+// solve печатает краткую сводку (status, DOF, max_residual, conflicts) или JSON с --json.
+// detect_format: .json → JSON, .ogb/.ogcb → binary.
+// Справка: --help/-h/help, <команда> --help → Cmd::Help, код 0.
 ```

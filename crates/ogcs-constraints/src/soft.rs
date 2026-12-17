@@ -144,7 +144,11 @@ mod tests {
 
     #[test]
     fn soft_removes_no_dof_and_is_not_driven() {
-        let s = Soft { inner: Box::new(Stub), weight: 0.5, priority: 1 };
+        let s = Soft {
+            inner: Box::new(Stub),
+            weight: 0.5,
+            priority: 1,
+        };
         assert_eq!(s.dof_removed(), 0);
         assert!(!s.is_driven());
         assert_eq!(s.residual_count(), 1);
@@ -152,7 +156,11 @@ mod tests {
 
     #[test]
     fn soft_weight_and_priority_are_stored() {
-        let s = Soft { inner: Box::new(Stub), weight: 2.0, priority: 3 };
+        let s = Soft {
+            inner: Box::new(Stub),
+            weight: 2.0,
+            priority: 3,
+        };
         assert!((s.weight - 2.0).abs() < f64::EPSILON);
         assert_eq!(s.priority, 3);
     }

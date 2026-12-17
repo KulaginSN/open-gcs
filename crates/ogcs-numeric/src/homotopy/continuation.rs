@@ -167,7 +167,9 @@ pub fn continuation(
 ) -> Result<SolveStats> {
     let (n, m) = dims(target, x)?;
     if start.n_vars() != n || start.n_residuals() != m {
-        return Err(Error::InvalidModel("numeric: homotopy endpoints differ in shape"));
+        return Err(Error::InvalidModel(
+            "numeric: homotopy endpoints differ in shape",
+        ));
     }
     validate_step(opt.ds0, opt.ds_min)?;
     if n == 0 {

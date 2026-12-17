@@ -109,8 +109,7 @@ impl Mechanism {
         for cid in m.constraint_ids() {
             if let Some(c) = m.constraint(cid) {
                 mates.push(cid);
-                freedom_sum =
-                    freedom_sum.saturating_add(BODY_DOF.saturating_sub(c.dof_removed()));
+                freedom_sum = freedom_sum.saturating_add(BODY_DOF.saturating_sub(c.dof_removed()));
             }
         }
         let dof = grubler(0, mates.len(), freedom_sum);

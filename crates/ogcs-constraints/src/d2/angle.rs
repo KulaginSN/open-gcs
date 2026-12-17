@@ -51,7 +51,13 @@ pub struct Angle2 {
 impl Angle2 {
     /// Создаёт угловой размер. / Creates an angular dimension.
     pub fn new(a: EntityId, b: EntityId, value: Value, oriented: bool) -> Self {
-        Self { a, b, value, oriented, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            value,
+            oriented,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     /// Невязка и коэффициент ветви для неориентированного угла.

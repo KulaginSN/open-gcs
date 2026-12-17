@@ -252,11 +252,7 @@ fn normalize(v: &mut [f64]) {
 
 /// Поддержка вектора и эвристический тип движения.
 /// Vector support and heuristic motion kind.
-fn classify(
-    dir: &[f64],
-    ranges: &[(EntityId, Range<usize>)],
-    tol: f64,
-) -> (Ids, MotionKind) {
+fn classify(dir: &[f64], ranges: &[(EntityId, Range<usize>)], tol: f64) -> (Ids, MotionKind) {
     let mut entities = Ids::new();
     let mut slices: Vec<&[f64]> = Vec::new();
     for (e, r) in ranges {

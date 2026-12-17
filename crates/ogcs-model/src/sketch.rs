@@ -46,7 +46,11 @@ mod tests {
         let plane = ea.insert(EntityTag);
         let point = ea.insert(EntityTag);
         let fix = ca.insert(ConstraintTag);
-        let s = Sketch { plane, entities: vec![point], constraints: vec![fix] };
+        let s = Sketch {
+            plane,
+            entities: vec![point],
+            constraints: vec![fix],
+        };
         assert_eq!(s.plane, plane);
         assert_eq!(s.entities, vec![point]);
         assert_eq!(s.constraints, vec![fix]);

@@ -183,7 +183,9 @@ pub(crate) fn dims(p: &dyn Problem, x: &[f64]) -> Result<(usize, usize)> {
     let n = p.n_vars();
     let m = p.n_residuals();
     if x.len() != n {
-        return Err(Error::InvalidModel("numeric: x length does not match n_vars"));
+        return Err(Error::InvalidModel(
+            "numeric: x length does not match n_vars",
+        ));
     }
     if !all_finite(x) {
         return Err(Error::InvalidModel("numeric: non-finite starting point"));
@@ -195,7 +197,9 @@ pub(crate) fn dims(p: &dyn Problem, x: &[f64]) -> Result<(usize, usize)> {
 /// Residual evaluation with length and finiteness checks.
 pub(crate) fn eval(p: &dyn Problem, x: &[f64], r: &mut [f64]) -> Result<()> {
     if r.len() != p.n_residuals() {
-        return Err(Error::InvalidModel("numeric: residual buffer length mismatch"));
+        return Err(Error::InvalidModel(
+            "numeric: residual buffer length mismatch",
+        ));
     }
     p.residuals(x, r)?;
     if !all_finite(r) {

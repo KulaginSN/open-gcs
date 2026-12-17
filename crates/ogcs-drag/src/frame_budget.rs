@@ -130,7 +130,10 @@ mod tests {
 
     #[test]
     fn zero_fps_falls_back_to_default() {
-        assert_eq!(FrameBudget::for_fps(0).micros, FrameBudget::for_fps(60).micros);
+        assert_eq!(
+            FrameBudget::for_fps(0).micros,
+            FrameBudget::for_fps(60).micros
+        );
     }
 
     #[test]

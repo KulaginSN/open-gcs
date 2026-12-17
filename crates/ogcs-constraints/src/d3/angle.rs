@@ -10,7 +10,7 @@
 // Зависимости: только нижележащие уровни (см. ARCHITECTURE.md §3).
 
 use ogcs_core::{EntityId, Result, EPS_GUARD};
-use ogcs_math::{Vec3, wrap_pi};
+use ogcs_math::{wrap_pi, Vec3};
 
 use crate::constraint::{AnalyticPattern, Constraint, ConstraintKind, EvalCtx};
 use crate::d2::distance::Value;
@@ -54,7 +54,12 @@ pub struct Angle3 {
 impl Angle3 {
     /// Создаёт ограничение угла. / Creates an angle constraint.
     pub fn new(a: EntityId, b: EntityId, value: Value) -> Self {
-        Self { a, b, value, ents: [a, b] }
+        Self {
+            a,
+            b,
+            value,
+            ents: [a, b],
+        }
     }
 }
 
@@ -157,7 +162,9 @@ impl Constraint for Angle3 {
         let c = a.cross(b).norm();
         let eps = ctx.tol.angular;
         if c < eps {
-            return Some(Degeneracy::NearSingular { cond: 1.0 / c.max(EPS_GUARD) });
+            return Some(Degeneracy::NearSingular {
+                cond: 1.0 / c.max(EPS_GUARD),
+            });
         }
         None
     }
@@ -173,7 +180,11 @@ mod tests {
 
     #[test]
     fn arity_and_dof() {
-        let c = Angle3::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1), Value::Const(0.5));
+        let c = Angle3::new(
+            crate::testutil::eid_at(0),
+            crate::testutil::eid_at(1),
+            Value::Const(0.5),
+        );
         assert_eq!(c.residual_count(), 1);
         assert_eq!(c.dof_removed(), 1);
     }

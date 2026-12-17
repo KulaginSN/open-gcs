@@ -102,13 +102,24 @@ fn augment_dfs(
     stack: &mut Vec<DfsFrame>,
 ) -> bool {
     stack.clear();
-    stack.push(DfsFrame { u: start, next: 0, in_var: u32::MAX });
+    stack.push(DfsFrame {
+        u: start,
+        next: 0,
+        in_var: u32::MAX,
+    });
     loop {
-        let Some(top) = stack.last().copied() else { break };
+        let Some(top) = stack.last().copied() else {
+            break;
+        };
         let u = top.u as usize;
         let row_len = g.adj.get(u).map(SmallVec::len).unwrap_or(0);
         if top.next < row_len {
-            let v = g.adj.get(u).and_then(|r| r.get(top.next)).copied().unwrap_or(0);
+            let v = g
+                .adj
+                .get(u)
+                .and_then(|r| r.get(top.next))
+                .copied()
+                .unwrap_or(0);
             if let Some(fr) = stack.last_mut() {
                 fr.next = fr.next.saturating_add(1);
             }
@@ -132,7 +143,11 @@ fn augment_dfs(
             let du = dist.get(u).copied().unwrap_or(u32::MAX);
             let dmu = dist.get(mu as usize).copied().unwrap_or(u32::MAX);
             if dmu == du.saturating_add(1) {
-                stack.push(DfsFrame { u: mu as u32, next: 0, in_var: v });
+                stack.push(DfsFrame {
+                    u: mu as u32,
+                    next: 0,
+                    in_var: v,
+                });
             }
         } else {
             // Тупик: исключаем уравнение из текущей фазы.
@@ -243,7 +258,12 @@ mod tests {
             if m.var_to_eq.get(vu).copied().unwrap_or(-1) != e as i32 {
                 return false;
             }
-            if !g.adj.get(e).map(|r| r.contains(&(vu as u32))).unwrap_or(false) {
+            if !g
+                .adj
+                .get(e)
+                .map(|r| r.contains(&(vu as u32)))
+                .unwrap_or(false)
+            {
                 return false;
             }
             pairs += 1;

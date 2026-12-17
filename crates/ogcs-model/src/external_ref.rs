@@ -38,7 +38,10 @@ mod tests {
     fn external_ref_holds_source_and_transform() {
         let mut a: Arena<EntityTag> = Arena::new();
         let src = a.insert(EntityTag);
-        let r = ExternalRef { source: src, frozen: Transform3::default() };
+        let r = ExternalRef {
+            source: src,
+            frozen: Transform3::default(),
+        };
         assert_eq!(r.source, src);
         assert_eq!(r.frozen, Transform3::default());
         assert_eq!(r.clone(), r);
@@ -48,7 +51,10 @@ mod tests {
     fn external_ref_is_copy() {
         let mut a: Arena<EntityTag> = Arena::new();
         let src = a.insert(EntityTag);
-        let r = ExternalRef { source: src, frozen: Transform3::default() };
+        let r = ExternalRef {
+            source: src,
+            frozen: Transform3::default(),
+        };
         let copy = r;
         assert_eq!(r, copy);
     }

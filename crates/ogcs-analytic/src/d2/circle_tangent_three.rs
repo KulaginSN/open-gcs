@@ -43,9 +43,7 @@ pub fn apollonius(a: CircleData, b: CircleData, c: CircleData) -> SmallVec<Circl
             return out;
         }
     }
-    let s = scale_of(&[
-        a.c.x, a.c.y, a.r, b.c.x, b.c.y, b.r, c.c.x, c.c.y, c.r,
-    ]);
+    let s = scale_of(&[a.c.x, a.c.y, a.r, b.c.x, b.c.y, b.r, c.c.x, c.c.y, c.r]);
     let eps = lin_eps(s);
 
     for sa in [1.0f64, -1.0f64] {
@@ -193,8 +191,8 @@ mod tests {
         let first = sols[0];
         for cd in [a, b, c].iter() {
             let d = norm2(sub2(first.c, cd.c));
-            let ok = (d - (first.r + cd.r)).abs() < 1e-8
-                || (d - (first.r - cd.r).abs()).abs() < 1e-8;
+            let ok =
+                (d - (first.r + cd.r)).abs() < 1e-8 || (d - (first.r - cd.r).abs()).abs() < 1e-8;
             assert!(ok);
         }
     }

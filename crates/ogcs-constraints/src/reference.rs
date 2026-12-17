@@ -136,7 +136,10 @@ mod tests {
 
     #[test]
     fn driven_removes_no_dof_and_is_driven() {
-        let d = DrivenDimension { inner: Box::new(Stub), measured: 40.0 };
+        let d = DrivenDimension {
+            inner: Box::new(Stub),
+            measured: 40.0,
+        };
         assert_eq!(d.dof_removed(), 0);
         assert!(d.is_driven());
         assert_eq!(d.residual_count(), 1);
@@ -145,7 +148,10 @@ mod tests {
 
     #[test]
     fn driven_measured_is_stored() {
-        let d = DrivenDimension { inner: Box::new(Stub), measured: 12.5 };
+        let d = DrivenDimension {
+            inner: Box::new(Stub),
+            measured: 12.5,
+        };
         assert!((d.measured - 12.5).abs() < f64::EPSILON);
     }
 }

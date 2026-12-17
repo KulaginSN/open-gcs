@@ -215,7 +215,10 @@ mod tests {
 
     #[test]
     fn connected_components_of_isolated_vertices() {
-        let g = ConstraintGraph { n: 3, edges: Vec::new() };
+        let g = ConstraintGraph {
+            n: 3,
+            edges: Vec::new(),
+        };
         let c = connected_components(&g);
         assert_eq!(c.count, 3);
         assert_eq!(c.labels, vec![0u32, 1, 2]);

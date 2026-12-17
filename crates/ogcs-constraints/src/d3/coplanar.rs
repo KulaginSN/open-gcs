@@ -177,7 +177,9 @@ impl Constraint for Coplanar {
         let b_dir = dir_chart(tb, pb);
         let s = a_dir.cross(b_dir).norm();
         if s < EPS_GUARD.max(ctx.tol.angular) {
-            return Some(Degeneracy::NearSingular { cond: 1.0 / s.max(EPS_GUARD) });
+            return Some(Degeneracy::NearSingular {
+                cond: 1.0 / s.max(EPS_GUARD),
+            });
         }
         None
     }
@@ -202,6 +204,9 @@ mod tests {
     #[test]
     fn coplanar_hint_is_plane_align() {
         let c = Coplanar::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1));
-        assert!(matches!(c.analytic_hint(), Some(AnalyticPattern::PlaneAlign)));
+        assert!(matches!(
+            c.analytic_hint(),
+            Some(AnalyticPattern::PlaneAlign)
+        ));
     }
 }

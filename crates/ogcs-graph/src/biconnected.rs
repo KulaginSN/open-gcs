@@ -63,7 +63,10 @@ fn biconn_dfs(ptr: &[usize], adj: &[u32], n: usize) -> (Vec<bool>, Vec<Biconnect
         time = time.saturating_add(1);
         let mut root_children = 0usize;
         frames.clear();
-        frames.push(DfsFrame { v: root as u32, next: ptr.get(root).copied().unwrap_or(0) });
+        frames.push(DfsFrame {
+            v: root as u32,
+            next: ptr.get(root).copied().unwrap_or(0),
+        });
 
         while let Some(top_idx) = frames.len().checked_sub(1) {
             let (v, next) = match frames.get(top_idx) {
@@ -72,7 +75,10 @@ fn biconn_dfs(ptr: &[usize], adj: &[u32], n: usize) -> (Vec<bool>, Vec<Biconnect
             };
             let vu = v as usize;
             let parent = if top_idx >= 1 {
-                frames.get(top_idx.saturating_sub(1)).map(|f| f.v).unwrap_or(UNVISITED)
+                frames
+                    .get(top_idx.saturating_sub(1))
+                    .map(|f| f.v)
+                    .unwrap_or(UNVISITED)
             } else {
                 UNVISITED
             };
@@ -98,7 +104,10 @@ fn biconn_dfs(ptr: &[usize], adj: &[u32], n: usize) -> (Vec<bool>, Vec<Biconnect
                         *slot = time;
                     }
                     time = time.saturating_add(1);
-                    frames.push(DfsFrame { v: w, next: ptr.get(wu).copied().unwrap_or(0) });
+                    frames.push(DfsFrame {
+                        v: w,
+                        next: ptr.get(wu).copied().unwrap_or(0),
+                    });
                 } else if dfn.get(wu).copied().unwrap_or(0) < dfn.get(vu).copied().unwrap_or(0) {
                     // Обратное ребро к предку. / A back edge to an ancestor.
                     edge_stack.push((v, w));
@@ -205,7 +214,14 @@ mod tests {
     fn two_triangles_sharing_vertex() -> ConstraintGraph {
         ConstraintGraph {
             n: 5,
-            edges: vec![(0, 1, 1), (1, 2, 1), (2, 0, 1), (2, 3, 1), (3, 4, 1), (4, 2, 1)],
+            edges: vec![
+                (0, 1, 1),
+                (1, 2, 1),
+                (2, 0, 1),
+                (2, 3, 1),
+                (3, 4, 1),
+                (4, 2, 1),
+            ],
         }
     }
 
@@ -217,7 +233,10 @@ mod tests {
 
     #[test]
     fn articulation_points_of_path_graph() {
-        let g = ConstraintGraph { n: 3, edges: vec![(0, 1, 1), (1, 2, 1)] };
+        let g = ConstraintGraph {
+            n: 3,
+            edges: vec![(0, 1, 1), (1, 2, 1)],
+        };
         assert_eq!(articulation_points(&g), vec![1u32]);
     }
 
@@ -241,7 +260,10 @@ mod tests {
 
     #[test]
     fn biconnected_blocks_of_path_are_single_edges() {
-        let g = ConstraintGraph { n: 3, edges: vec![(0, 1, 1), (1, 2, 1)] };
+        let g = ConstraintGraph {
+            n: 3,
+            edges: vec![(0, 1, 1), (1, 2, 1)],
+        };
         let blocks = biconnected_blocks(&g);
         assert_eq!(blocks.len(), 2);
         assert_eq!(blocks[0].edges.len(), 1);
@@ -250,7 +272,10 @@ mod tests {
 
     #[test]
     fn biconnected_blocks_of_isolated_vertices_is_empty() {
-        let g = ConstraintGraph { n: 4, edges: Vec::new() };
+        let g = ConstraintGraph {
+            n: 4,
+            edges: Vec::new(),
+        };
         assert!(biconnected_blocks(&g).is_empty());
         assert!(articulation_points(&g).is_empty());
     }

@@ -170,10 +170,16 @@ mod tests {
 
     #[test]
     fn block_size_is_equation_count() {
-        let b = Block { eqs: vec![0, 1, 2], vars: vec![0, 1, 2] };
+        let b = Block {
+            eqs: vec![0, 1, 2],
+            vars: vec![0, 1, 2],
+        };
         assert_eq!(b.size(), 3);
         assert!(b.is_square());
-        let r = Block { eqs: vec![0], vars: vec![] };
+        let r = Block {
+            eqs: vec![0],
+            vars: vec![],
+        };
         assert!(!r.is_square());
     }
 }

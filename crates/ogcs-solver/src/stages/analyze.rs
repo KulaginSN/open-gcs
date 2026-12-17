@@ -16,15 +16,21 @@
 // (`ogcs-graph`), which the pipeline does not obtain; statuses are built here from the
 // structural DOF and the over-determined part of the decomposition.
 
-use ogcs_analysis::{block_rank, find_redundant, minimal_conflict_set, scan_degeneracies, structural_dof, Analysis, ConflictReport, DofReport, RankInfo};
+use ogcs_analysis::{
+    block_rank, find_redundant, minimal_conflict_set, scan_degeneracies, structural_dof, Analysis,
+    ConflictReport, DofReport, RankInfo,
+};
 use ogcs_constraints::EvalCtx;
-use ogcs_core::{Budget, CancellationToken, ConstraintId, DetMap, EntityId, EntityStatus, Error, Result, Tolerances};
+use ogcs_core::{
+    Budget, CancellationToken, ConstraintId, DetMap, EntityId, EntityStatus, Error, Result,
+    Tolerances,
+};
 use ogcs_decompose::Decomposition;
 use ogcs_geometry::ParamLayout;
 use ogcs_model::Model;
 
 use crate::fallback::block_csr;
-use crate::pipeline::{check_budget, check_token, Stage, StageOutcome, SolveCtx, BUDGET_CHECK_EVERY};
+use crate::pipeline::{check_token, SolveCtx, Stage, StageOutcome};
 
 /// Стадия анализа. / Analysis stage.
 pub struct Analyze;
@@ -40,7 +46,11 @@ impl Stage for Analyze {
         }
         let dec = match ctx.dec.as_ref() {
             Some(d) => d.clone(),
-            None => return Ok(StageOutcome::Abort(Error::InvalidModel("solver: decomposition is missing"))),
+            None => {
+                return Ok(StageOutcome::Abort(Error::InvalidModel(
+                    "solver: decomposition is missing",
+                )))
+            }
         };
         let token = CancellationToken::default();
         ctx.result.analysis = analyze_model(
@@ -101,13 +111,10 @@ pub(crate) fn analyze_model(
         over.insert(cid, ());
     }
 
-    let mut it: u32 = 0;
+    // Лимит итераций не расходуется на подсистемы: счётчик блоков — не итерации.
+    // The iteration limit is not charged per subsystem: a block count is not iterations.
     for sub in dec.subsystems.iter() {
-        if it % BUDGET_CHECK_EVERY == 0 {
-            check_budget(budget, it)?;
-            check_token(token)?;
-        }
-        it = it.saturating_add(1);
+        check_token(token)?;
         let suspicious = !sub.is_square() || sub.eqs.iter().any(|c| over.contains_key(c));
         if !suspicious {
             continue;

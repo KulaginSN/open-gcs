@@ -147,7 +147,7 @@ pub fn levenberg_marquardt(
     let mut best_cost = f64::INFINITY;
     let mut det = StagnationDetector::default();
     let crit = default_criteria();
-    let budget_iters = u32::try_from(b.max_iters).unwrap_or(u32::MAX);
+    let budget_iters = b.max_iters;
     let limit = opt.max_iters.min(budget_iters);
     let mut lambda = opt.lambda0;
     let mut nu = LM_NU;
@@ -158,6 +158,9 @@ pub fn levenberg_marquardt(
     let mut has_step = false;
 
     let status = loop {
+        // MSRV 1.80: `u32::is_multiple_of` стабилизирован только в 1.87.
+        // MSRV 1.80: `u32::is_multiple_of` is only stable since 1.87.
+        #[allow(clippy::manual_is_multiple_of)]
         if it % BUDGET_CHECK_EVERY == 0 && exhausted(b, it) {
             break SolveStatus::Timeout;
         }
@@ -218,7 +221,11 @@ pub fn levenberg_marquardt(
         clamp(&mut ws.trial, p.bounds());
         eval(p, &ws.trial, &mut scratch.z)?;
         let f_new = cost(&scratch.z);
-        let rho = if pred > EPS_GUARD { (f - f_new) / pred } else { 0.0 };
+        let rho = if pred > EPS_GUARD {
+            (f - f_new) / pred
+        } else {
+            0.0
+        };
 
         if rho > 0.0 && f_new < f {
             if opt.geodesic {
@@ -272,14 +279,11 @@ pub fn levenberg_marquardt(
             lambda = (lambda * gain).max(EPS_GUARD);
             nu = LM_NU;
             prev = rn;
-            match det.observe(f_new, &ws.x) {
-                Stagnation::Diverging => {
-                    for (i, v) in x.iter_mut().enumerate() {
-                        *v = best.get(i).copied().unwrap_or(0.0);
-                    }
-                    return Err(numerical("numeric: LM diverged"));
+            if let Stagnation::Diverging = det.observe(f_new, &ws.x) {
+                for (i, v) in x.iter_mut().enumerate() {
+                    *v = best.get(i).copied().unwrap_or(0.0);
                 }
-                _ => {}
+                return Err(numerical("numeric: LM diverged"));
             }
         } else {
             lambda *= nu;
@@ -297,6 +301,7 @@ pub fn levenberg_marquardt(
 ///
 /// `Timeout` возвращает лучшую достигнутую точку (`ENGINEERING.md` A5).
 /// `Timeout` returns the best reached point (`ENGINEERING.md` A5).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn finish(
     p: &dyn Problem,
     x: &mut [f64],

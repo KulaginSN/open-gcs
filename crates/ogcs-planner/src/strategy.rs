@@ -131,11 +131,7 @@ pub struct SolveHistory {
 /// # Сложность / Complexity
 /// O(1), без аллокаций в цикле построения лестницы (≤ 8 шагов).
 /// O(1), no allocations inside the ladder loop (≤ 8 steps).
-pub fn choose_method(
-    sub: &Subsystem,
-    info: &BlockInfo,
-    h: &SolveHistory,
-) -> (Method, Vec<Method>) {
+pub fn choose_method(sub: &Subsystem, info: &BlockInfo, h: &SolveHistory) -> (Method, Vec<Method>) {
     // Контракт Subsystem не раскрыт: структурные подсказки блока недоступны.
     // The Subsystem contract is not exposed: structural block hints are unavailable.
     let _ = sub;

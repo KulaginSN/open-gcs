@@ -34,15 +34,13 @@
 use std::sync::Arc;
 
 use ogcs_analysis::{Analysis, ConflictReport, DofReport, Explanation, FreeMotion, Suggestion};
-use ogcs_core::{
-    Budget, CancellationToken, ConstraintId, Result, SolveStatus, Tolerances,
-};
+use ogcs_core::{Budget, CancellationToken, ConstraintId, Result, SolveStatus, Tolerances};
 use ogcs_decompose::{structural_decompose, Decomposition, DecompositionCache};
 use ogcs_diagnostics::Metrics;
 use ogcs_geometry::ParamLayout;
+use ogcs_model::{ChangeSet, Model, ModelEvent, Snapshot};
 use ogcs_planner::PlanCache;
 use ogcs_sparse::{Coo, Csr, SymbolicCache};
-use ogcs_model::{ChangeSet, Model, ModelEvent, Snapshot};
 
 use crate::pipeline::{check_token, Pipeline, SolveCtx};
 use crate::result::SolveResult;
@@ -83,6 +81,9 @@ pub struct Engine {
     settings: Settings,
     token: CancellationToken,
     last_status: SolveStatus,
+    /// Эталонное состояние для подписи ветви (`None` — стартовое состояние).
+    /// Reference state for the branch signature (`None` — the start state).
+    reference: Option<Vec<f64>>,
 }
 
 impl Engine {
@@ -93,7 +94,14 @@ impl Engine {
             settings,
             token: CancellationToken::default(),
             last_status: SolveStatus::Solved,
+            reference: None,
         }
+    }
+
+    /// Задать эталонное состояние для подписи ветви (`None` — сбросить).
+    /// Sets the reference state for the branch signature (`None` — clear it).
+    pub fn set_reference(&mut self, reference: Option<Vec<f64>>) {
+        self.reference = reference;
     }
 
     /// Решает модель с записью результата обратно в неё.
@@ -154,7 +162,13 @@ impl Engine {
 
         let dec = self.caches.decomposition.update(cs, &model, &layout)?;
         let analysis = crate::analyze_stage::analyze_model(
-            &model, &layout, &dec, &tol, scale, b, &self.token,
+            &model,
+            &layout,
+            &dec,
+            &tol,
+            scale,
+            b,
+            &self.token,
         )?;
         let plan = self.caches.plan.update(cs, &model, &dec, &analysis)?;
 
@@ -185,6 +199,7 @@ impl Engine {
                 x.extend_from_slice(snap.params());
                 x
             },
+            reference: self.reference.clone(),
             dec: Some(Arc::clone(&dec)),
             plan: Some(plan),
             result,
@@ -283,10 +298,8 @@ impl Engine {
             Err(_) => return crate::analyze_stage::empty_analysis(),
         };
         let budget = Budget::precise();
-        crate::analyze_stage::analyze_model(
-            model, &layout, &dec, &tol, scale, &budget, &self.token,
-        )
-        .unwrap_or_else(|_| crate::analyze_stage::empty_analysis())
+        crate::analyze_stage::analyze_model(model, &layout, &dec, &tol, scale, &budget, &self.token)
+            .unwrap_or_else(|_| crate::analyze_stage::empty_analysis())
     }
 }
 
@@ -364,6 +377,6 @@ mod tests {
         let mut e = Engine::new(Settings::interactive());
         let c = e.caches_mut();
         assert!(c.plan.get(0).is_none());
-        assert!(empty_statuses().len() == 0);
+        assert!(empty_statuses().is_empty());
     }
 }

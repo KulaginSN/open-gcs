@@ -75,7 +75,9 @@ impl VarStore {
         if !self.ids.contains(v) {
             return false;
         }
-        self.status.get(v.index()).is_some_and(|&s| s == VarStatus::Fixed)
+        self.status
+            .get(v.index())
+            .is_some_and(|&s| s == VarStatus::Fixed)
     }
 
     /// Выделяет переменную, возвращая стабильный `VarId`.
@@ -161,10 +163,7 @@ impl VarStore {
             value: self.values.get(i).copied()?,
             status: self.status.get(i).copied()?,
             scale: self.scale.get(i).copied()?,
-            bounds: (
-                self.lo.get(i).copied()?,
-                self.hi.get(i).copied()?,
-            ),
+            bounds: (self.lo.get(i).copied()?, self.hi.get(i).copied()?),
         })
     }
 
@@ -203,7 +202,12 @@ mod tests {
     use crate::variable::{VarStatus, Variable};
 
     fn var(value: f64, status: VarStatus) -> Variable {
-        Variable { value, status, scale: 1.0, bounds: (-10.0, 10.0) }
+        Variable {
+            value,
+            status,
+            scale: 1.0,
+            bounds: (-10.0, 10.0),
+        }
     }
 
     #[test]
@@ -314,7 +318,8 @@ mod tests {
     }
 
     #[test]
-    fn empty_store_defaults() {        let mut s = VarStore::new();
+    fn empty_store_defaults() {
+        let mut s = VarStore::new();
         assert!(s.is_empty());
         assert!(s.x().is_empty());
         // Устаревший ID: выдан и удалён. / Stale ID: issued then removed.

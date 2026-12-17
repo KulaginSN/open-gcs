@@ -200,7 +200,12 @@ mod tests {
     use ogcs_core::{Arena, VarTag};
 
     fn var(value: f64) -> Variable {
-        Variable { value, status: VarStatus::Free, scale: 1.0, bounds: (1.0, -1.0) }
+        Variable {
+            value,
+            status: VarStatus::Free,
+            scale: 1.0,
+            bounds: (1.0, -1.0),
+        }
     }
 
     #[test]
@@ -208,7 +213,11 @@ mod tests {
         let mut m = Model::new();
         let id = m.variables.alloc(var(1.0));
         let mut j = Journal::new();
-        j.push(JournalEntry::SetValue { var: id, from: 1.0, to: 2.0 });
+        j.push(JournalEntry::SetValue {
+            var: id,
+            from: 1.0,
+            to: 2.0,
+        });
         assert_eq!(m.variables.value_of(id), Some(1.0));
         // Имитируем, что правка уже применена к модели перед записью в журнал.
         // Emulate that the edit was already applied to the model before journaling.
@@ -235,11 +244,23 @@ mod tests {
         let mut m = Model::new();
         let id = m.variables.alloc(var(0.0));
         let mut j = Journal::new();
-        j.push(JournalEntry::SetValue { var: id, from: 0.0, to: 1.0 });
-        j.push(JournalEntry::SetValue { var: id, from: 1.0, to: 2.0 });
+        j.push(JournalEntry::SetValue {
+            var: id,
+            from: 0.0,
+            to: 1.0,
+        });
+        j.push(JournalEntry::SetValue {
+            var: id,
+            from: 1.0,
+            to: 2.0,
+        });
         assert!(j.undo(&mut m).is_ok());
         assert!(j.can_redo());
-        j.push(JournalEntry::SetValue { var: id, from: 1.0, to: 3.0 });
+        j.push(JournalEntry::SetValue {
+            var: id,
+            from: 1.0,
+            to: 3.0,
+        });
         assert!(!j.can_redo());
         assert_eq!(j.len(), 2);
     }
@@ -250,8 +271,15 @@ mod tests {
         let mut arena = Arena::<VarTag>::new();
         let ghost = arena.insert(VarTag);
         let mut j = Journal::new();
-        j.push(JournalEntry::SetValue { var: ghost, from: 1.0, to: 2.0 });
-        assert!(matches!(j.undo(&mut m), Err(ogcs_core::Error::InvalidModel(_))));
+        j.push(JournalEntry::SetValue {
+            var: ghost,
+            from: 1.0,
+            to: 2.0,
+        });
+        assert!(matches!(
+            j.undo(&mut m),
+            Err(ogcs_core::Error::InvalidModel(_))
+        ));
     }
 
     #[test]

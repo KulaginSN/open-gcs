@@ -45,7 +45,9 @@ use ogcs_analytic::BranchSet;
 use ogcs_numeric::RestartPolicy;
 
 // ── signature.rs — «подпись» конфигурации ─────────────────────────────────
-pub struct BranchSignature { pub bits: BitSet, pub hash: u64 }
+pub struct BranchSignature { pub bits: BitSet, pub degenerate: BitSet, pub hash: u64 }
+// 2D-биты строятся по 2D-сущностям, 3D-биты — по 3D-сущностям с 3 позиционными
+// параметрами; вырожденные ориентации (точный ноль) переворотом не считаются.
 pub fn compute_signature<'a>(
     entities: impl IntoIterator<Item = (EntityId, &'a dyn Entity, &'a [f64])>,
     layout: &ParamLayout) -> BranchSignature;

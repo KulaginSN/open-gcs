@@ -41,12 +41,16 @@ use ogcs_serde::{from_binary, from_json, to_binary, to_json};
 
 /// Команды CLI / CLI commands.
 enum Cmd {
+    /// Справка / Help.
+    Help,
     /// Решить модель / Solve a model.
     Solve {
         file: PathBuf,
         profile: String,
         threads: usize,
         out: Option<PathBuf>,
+        reference: Option<PathBuf>,
+        json: bool,
     },
     /// Анализ DOF, конфликтов, избыточности / Analyze DOF, conflicts, redundancy.
     Analyze { file: PathBuf, json: bool },
@@ -62,28 +66,24 @@ enum Cmd {
 
 /// Точка входа CLI / CLI entry point.
 ///
-/// # Ошибки / Errors
-/// `InvalidModel` — неизвестная команда или некорректные аргументы.
-/// `InvalidModel` — unknown command or malformed arguments.
+/// Коды возврата: 0 — успех (включая `--help`), 1 — ошибка выполнения,
+/// 2 — ошибка аргументов.
+/// Exit codes: 0 — success (including `--help`), 1 — runtime error,
+/// 2 — argument error.
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
-    if args.len() < 2 {
-        print_usage();
-        return Err(Error::InvalidModel("missing command / отсутствует команда"));
-    }
-    let cmd = match parse_command(&args[1..]) {
-        Ok(c) => c,
+    let code = match parse_command(&args[1..]) {
+        Ok(cmd) => match run(cmd) {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("error: {e}");
+                1
+            }
+        },
         Err(msg) => {
             eprintln!("error: {msg}");
-            print_usage();
-            return Err(Error::InvalidModel("bad arguments / некорректные аргументы"));
-        }
-    };
-    let code = match run(cmd) {
-        Ok(()) => 0,
-        Err(e) => {
-            eprintln!("error: {e:?}");
-            1
+            eprintln!("{}", usage_text());
+            2
         }
     };
     process::exit(code);
@@ -92,15 +92,25 @@ fn main() -> Result<()> {
 /// Диспетчер команд / Command dispatcher.
 fn run(cmd: Cmd) -> Result<()> {
     match cmd {
+        Cmd::Help => {
+            print!("{}", usage_text());
+            Ok(())
+        }
         Cmd::Solve {
             file,
             profile,
             threads,
             out,
+            reference,
+            json,
         } => {
             let settings = profile_settings(&profile, threads)?;
-            let report = cmd_solve(&file, settings, out.as_deref())?;
-            println!("{report:?}");
+            let report = cmd_solve(&file, settings, out.as_deref(), reference.as_deref())?;
+            if json {
+                println!("{}", solve_report_json(&report));
+            } else {
+                print_solve_summary(&report);
+            }
             Ok(())
         }
         Cmd::Analyze { file, json } => cmd_analyze(&file, json),
@@ -109,9 +119,61 @@ fn run(cmd: Cmd) -> Result<()> {
     }
 }
 
+/// Краткая сводка решения / Concise solve summary.
+fn print_solve_summary(report: &SolveReport) {
+    println!("status: {:?}", report.status);
+    println!(
+        "DOF: {} (remaining {})",
+        report.dof.total, report.dof.remaining
+    );
+    println!("max_residual: {}", report.max_residual);
+    println!("conflicts: {}", report.conflicts.len());
+    for c in &report.conflicts {
+        println!("  - residual {}: {} MUS", c.residual, c.mus.len());
+    }
+}
+
+/// Сводка решения в JSON / Solve summary as JSON.
+fn solve_report_json(report: &SolveReport) -> String {
+    let mus: usize = report.conflicts.iter().map(|c| c.mus.len()).sum();
+    format!(
+        "{{\"status\":\"{:?}\",\"total\":{},\"remaining\":{},\"max_residual\":{},\"conflicts\":{},\"mus\":{}}}",
+        report.status,
+        report.dof.total,
+        report.dof.remaining,
+        report.max_residual,
+        report.conflicts.len(),
+        mus
+    )
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Команда solve / solve command.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Разбирает эталонное состояние: JSON-массив чисел / Parses a reference state: a JSON array of numbers.
+///
+/// # Ошибки / Errors
+/// `InvalidModel` — текст не является массивом чисел / the text is not an array of numbers.
+fn parse_reference(text: &str) -> Result<Vec<f64>> {
+    let body = text
+        .trim()
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .ok_or(Error::InvalidModel(
+            "reference must be a JSON array / эталон должен быть JSON-массивом",
+        ))?;
+    if body.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    body.split(',')
+        .map(|t| {
+            t.trim().parse::<f64>().map_err(|_| {
+                Error::InvalidModel("bad reference number / некорректное число в эталоне")
+            })
+        })
+        .collect()
+}
 
 /// Решить модель и вернуть отчёт / Solve a model and return a report.
 ///
@@ -120,13 +182,24 @@ fn run(cmd: Cmd) -> Result<()> {
 /// `InvalidModel` — file unreadable or unparsable.
 /// `BudgetExceeded` — исчерпан лимит итераций.
 /// `BudgetExceeded` — iteration limit exhausted.
-fn cmd_solve(file: &Path, settings: Settings, out: Option<&Path>) -> Result<SolveReport> {
+fn cmd_solve(
+    file: &Path,
+    settings: Settings,
+    out: Option<&Path>,
+    reference: Option<&Path>,
+) -> Result<SolveReport> {
     let bytes = fs::read(file).map_err(|_| {
         Error::InvalidModel("cannot read input file / не удаётся прочитать входной файл")
     })?;
     let mut session = Session::new(settings);
     let format = detect_format(file)?;
     load_into_session(&mut session, &bytes, format)?;
+    if let Some(ref_path) = reference {
+        let text = fs::read_to_string(ref_path).map_err(|_| {
+            Error::InvalidModel("cannot read reference file / не удаётся прочитать файл эталона")
+        })?;
+        session.set_reference(Some(parse_reference(&text)?));
+    }
     let report = session.solve()?;
     if let Some(out_path) = out {
         let json = to_json(session.model(), true).map_err(|_| {
@@ -197,11 +270,13 @@ fn cmd_analyze(file: &Path, as_json: bool) -> Result<()> {
 /// `InvalidModel` — directory unreadable.
 fn cmd_bench(dir: &Path, repeat: u32) -> Result<()> {
     if repeat == 0 {
-        return Err(Error::InvalidModel("repeat must be > 0 / repeat должен быть > 0"));
+        return Err(Error::InvalidModel(
+            "repeat must be > 0 / repeat должен быть > 0",
+        ));
     }
     let entries = list_model_files(dir)?;
     if entries.is_empty() {
-        println!("no model files found in {dir:?}");
+        println!("no model files found in {}", dir.display());
         return Ok(());
     }
     println!("file,runs,mean_us,median_us,min_us,max_us");
@@ -218,7 +293,7 @@ fn cmd_bench(dir: &Path, repeat: u32) -> Result<()> {
             // Результат решения намеренно не используется — интересует только время.
             // The solve result is intentionally unused — only timing matters.
             let _ = session.solve()?;
-            let elapsed = started.elapsed().as_micros() as u64;
+            let elapsed = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
             times_us.push(elapsed);
             let _ = run_idx; // подавление предупреждения / silence warning
         }
@@ -240,8 +315,8 @@ fn cmd_bench(dir: &Path, repeat: u32) -> Result<()> {
 
 /// Конвертация модели между JSON и binary / Convert a model between JSON and binary.
 ///
-/// Формат определяется по расширению: `.json` → JSON, `.ogb` → binary.
-/// Format is determined by extension: `.json` → JSON, `.ogb` → binary.
+/// Формат определяется по расширению: `.json` → JSON, `.ogb`/`.ogcb` → binary.
+/// Format is determined by extension: `.json` → JSON, `.ogb`/`.ogcb` → binary.
 ///
 /// # Ошибки / Errors
 /// `InvalidModel` — неизвестное расширение или ошибка сериализации.
@@ -267,7 +342,9 @@ fn cmd_convert(from: &Path, to: &Path) -> Result<()> {
             })?;
             to_json(&model, false)
                 .map_err(|_| {
-                    Error::InvalidModel("cannot serialize to JSON / не удаётся сериализовать в JSON")
+                    Error::InvalidModel(
+                        "cannot serialize to JSON / не удаётся сериализовать в JSON",
+                    )
                 })?
                 .into_bytes()
         }
@@ -275,14 +352,15 @@ fn cmd_convert(from: &Path, to: &Path) -> Result<()> {
     let out_bytes = match dst_fmt {
         Format::Json => json_bytes,
         Format::Binary => {
-            let text = std::str::from_utf8(&json_bytes).map_err(|_| {
-                Error::InvalidModel("JSON is not UTF-8 / JSON не является UTF-8")
-            })?;
+            let text = std::str::from_utf8(&json_bytes)
+                .map_err(|_| Error::InvalidModel("JSON is not UTF-8 / JSON не является UTF-8"))?;
             let model = from_json(text).map_err(|_| {
                 Error::InvalidModel("cannot parse JSON input / не удаётся разобрать JSON")
             })?;
             to_binary(&model).map_err(|_| {
-                Error::InvalidModel("cannot serialize to binary / не удаётся сериализовать в binary")
+                Error::InvalidModel(
+                    "cannot serialize to binary / не удаётся сериализовать в binary",
+                )
             })?
         }
     };
@@ -298,10 +376,18 @@ fn cmd_convert(from: &Path, to: &Path) -> Result<()> {
 // Hand-rolled parsing, no external deps (clap is not in the allowlist).
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Флаг/слово запроса справки / A help flag or word.
+fn is_help(a: &str) -> bool {
+    matches!(a, "-h" | "--help" | "help")
+}
+
 fn parse_command(args: &[String]) -> std::result::Result<Cmd, String> {
     let name = args
         .first()
         .ok_or_else(|| "missing command / отсутствует команда".to_string())?;
+    if is_help(name) {
+        return Ok(Cmd::Help);
+    }
     match name.as_str() {
         "solve" => parse_solve(&args[1..]),
         "analyze" => parse_analyze(&args[1..]),
@@ -312,22 +398,28 @@ fn parse_command(args: &[String]) -> std::result::Result<Cmd, String> {
 }
 
 fn parse_solve(args: &[String]) -> std::result::Result<Cmd, String> {
+    if args.iter().any(|a| is_help(a)) {
+        return Ok(Cmd::Help);
+    }
     let mut file: Option<PathBuf> = None;
     let mut profile = String::from("Precise");
     let mut threads: usize = 1;
     let mut out: Option<PathBuf> = None;
+    let mut reference: Option<PathBuf> = None;
+    let mut json = false;
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
         match a.as_str() {
+            "--json" => json = true,
             "--profile" => {
                 profile = take_value(args, &mut i, "--profile")?.to_string();
             }
             "--threads" => {
                 let v = take_value(args, &mut i, "--threads")?;
-                threads = v
-                    .parse::<usize>()
-                    .map_err(|_| format!("--threads must be usize / --threads должен быть usize"))?;
+                threads = v.parse::<usize>().map_err(|_| {
+                    "--threads must be usize / --threads должен быть usize".to_string()
+                })?;
                 if threads == 0 {
                     return Err("--threads must be > 0 / --threads должен быть > 0".to_string());
                 }
@@ -336,12 +428,18 @@ fn parse_solve(args: &[String]) -> std::result::Result<Cmd, String> {
                 let v = take_value(args, &mut i, "--out")?;
                 out = Some(PathBuf::from(v));
             }
+            "--reference" => {
+                let v = take_value(args, &mut i, "--reference")?;
+                reference = Some(PathBuf::from(v));
+            }
             _ if a.starts_with("--") => {
                 return Err(format!("unknown flag / неизвестный флаг: {a}"));
             }
             _ => {
                 if file.is_some() {
-                    return Err("unexpected positional argument / лишний позиционный аргумент".to_string());
+                    return Err(
+                        "unexpected positional argument / лишний позиционный аргумент".to_string(),
+                    );
                 }
                 file = Some(PathBuf::from(a));
             }
@@ -354,10 +452,15 @@ fn parse_solve(args: &[String]) -> std::result::Result<Cmd, String> {
         profile,
         threads,
         out,
+        reference,
+        json,
     })
 }
 
 fn parse_analyze(args: &[String]) -> std::result::Result<Cmd, String> {
+    if args.iter().any(|a| is_help(a)) {
+        return Ok(Cmd::Help);
+    }
     let mut file: Option<PathBuf> = None;
     let mut json = false;
     let mut i = 0;
@@ -370,7 +473,9 @@ fn parse_analyze(args: &[String]) -> std::result::Result<Cmd, String> {
             }
             _ => {
                 if file.is_some() {
-                    return Err("unexpected positional argument / лишний позиционный аргумент".to_string());
+                    return Err(
+                        "unexpected positional argument / лишний позиционный аргумент".to_string(),
+                    );
                 }
                 file = Some(PathBuf::from(a));
             }
@@ -382,6 +487,9 @@ fn parse_analyze(args: &[String]) -> std::result::Result<Cmd, String> {
 }
 
 fn parse_bench(args: &[String]) -> std::result::Result<Cmd, String> {
+    if args.iter().any(|a| is_help(a)) {
+        return Ok(Cmd::Help);
+    }
     let mut dir: Option<PathBuf> = None;
     let mut repeat: u32 = 3;
     let mut i = 0;
@@ -402,7 +510,9 @@ fn parse_bench(args: &[String]) -> std::result::Result<Cmd, String> {
             }
             _ => {
                 if dir.is_some() {
-                    return Err("unexpected positional argument / лишний позиционный аргумент".to_string());
+                    return Err(
+                        "unexpected positional argument / лишний позиционный аргумент".to_string(),
+                    );
                 }
                 dir = Some(PathBuf::from(a));
             }
@@ -414,6 +524,9 @@ fn parse_bench(args: &[String]) -> std::result::Result<Cmd, String> {
 }
 
 fn parse_convert(args: &[String]) -> std::result::Result<Cmd, String> {
+    if args.iter().any(|a| is_help(a)) {
+        return Ok(Cmd::Help);
+    }
     if args.len() != 2 {
         return Err("convert: expected <from> <to> / ожидается <from> <to>".to_string());
     }
@@ -423,17 +536,19 @@ fn parse_convert(args: &[String]) -> std::result::Result<Cmd, String> {
     })
 }
 
-fn take_value<'a>(args: &'a [String], i: &mut usize, flag: &str) -> std::result::Result<&'a str, String> {
+fn take_value<'a>(
+    args: &'a [String],
+    i: &mut usize,
+    flag: &str,
+) -> std::result::Result<&'a str, String> {
     let idx = i
         .checked_add(1)
         .ok_or_else(|| format!("{flag}: missing value / отсутствует значение"))?;
-    args.get(idx)
-        .map(|s| s.as_str())
-        .ok_or_else(|| format!("{flag}: missing value / отсутствует значение"))
-        .map(|v| {
-            *i = idx;
-            v
-        })
+    let value = args
+        .get(idx)
+        .ok_or_else(|| format!("{flag}: missing value / отсутствует значение"))?;
+    *i = idx;
+    Ok(value.as_str())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -449,14 +564,14 @@ enum Format {
 
 /// Определить формат по расширению / Detect format by extension.
 ///
-/// `.json` → JSON, `.ogb` → binary.
-/// `.json` → JSON, `.ogb` → binary.
+/// `.json` → JSON, `.ogb`/`.ogcb` → binary.
+/// `.json` → JSON, `.ogb`/`.ogcb` → binary.
 fn detect_format(path: &Path) -> Result<Format> {
     match path.extension().and_then(|e| e.to_str()) {
         Some("json") => Ok(Format::Json),
-        Some("ogb") => Ok(Format::Binary),
+        Some("ogb" | "ogcb") => Ok(Format::Binary),
         _ => Err(Error::InvalidModel(
-            "unknown file extension; expected .json or .ogb / неизвестное расширение; ожидается .json или .ogb",
+            "unknown file extension; expected .json, .ogb or .ogcb / неизвестное расширение; ожидается .json, .ogb или .ogcb",
         )),
     }
 }
@@ -483,16 +598,16 @@ fn load_into_session(session: &mut Session, bytes: &[u8], format: Format) -> Res
 /// Solver settings from the profile name and the thread count.
 fn profile_settings(profile: &str, threads: usize) -> Result<Settings> {
     if threads == 0 {
-        return Err(Error::InvalidModel("threads must be > 0 / threads должен быть > 0"));
+        return Err(Error::InvalidModel(
+            "threads must be > 0 / threads должен быть > 0",
+        ));
     }
     let mut settings = match profile {
         "Interactive" => Settings::interactive(),
         "Precise" => Settings::precise(),
         "Robust" => Settings::robust(),
         _ => {
-            return Err(Error::InvalidModel(
-                "unknown profile / неизвестный профиль",
-            ));
+            return Err(Error::InvalidModel("unknown profile / неизвестный профиль"));
         }
     };
     settings.threads = threads;
@@ -536,7 +651,7 @@ fn list_model_files(dir: &Path) -> Result<Vec<PathBuf>> {
             let full = current.join(name);
             if full.is_dir() {
                 stack.push(full);
-            } else if matches!(detect_format(&full), Ok(_)) {
+            } else if detect_format(&full).is_ok() {
                 out.push(full);
             }
         }
@@ -547,17 +662,20 @@ fn list_model_files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-/// Вывести справку по использованию / Print usage help.
-fn print_usage() {
-    let text = "\
+/// Текст справки по использованию / Usage help text.
+fn usage_text() -> &'static str {
+    "\
 ogcs-cli — Open Geometry Constraint Solver CLI
 
 USAGE:
     ogcs-cli <COMMAND> [OPTIONS]
+    ogcs-cli --help
 
 COMMANDS:
     solve <file> [--profile <name>] [--threads <n>] [--out <path>]
-        Решить модель и вывести отчёт. / Solve a model and print the report.
+                 [--reference <path>] [--json]
+        Решить модель и вывести краткую сводку (или JSON с --json).
+        Solve a model and print a concise summary (or JSON with --json).
 
     analyze <file> [--json]
         Показать DOF, конфликты, избыточность. / Show DOF, conflicts, redundancy.
@@ -566,9 +684,15 @@ COMMANDS:
         Бенчмарк всех моделей в директории. / Benchmark all models in a directory.
 
     convert <from> <to>
-        Конвертация между .json и .ogb. / Convert between .json and .ogb.
-";
-    eprintln!("{text}");
+        Конвертация между .json и .ogb/.ogcb. / Convert between .json and .ogb/.ogcb.
+
+    help
+        Справка. / Show this help.
+
+FILES:
+    .json — JSON-модель, .ogb/.ogcb — бинарная модель.
+    .json — JSON model, .ogb/.ogcb — binary model.
+"
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -593,6 +717,7 @@ mod tests {
                 profile,
                 threads,
                 out,
+                ..
             } => {
                 assert_eq!(file, PathBuf::from("model.json"));
                 assert_eq!(profile, "Precise");
@@ -622,6 +747,7 @@ mod tests {
                 profile,
                 threads,
                 out,
+                ..
             } => {
                 assert_eq!(file, PathBuf::from("m.json"));
                 assert_eq!(profile, "Interactive");
@@ -707,5 +833,46 @@ mod tests {
     #[test]
     fn detect_format_unknown_errors() {
         assert!(detect_format(Path::new("x.txt")).is_err());
+    }
+
+    #[test]
+    fn detect_format_ogcb_is_binary() {
+        assert_eq!(detect_format(Path::new("x.ogcb")).unwrap(), Format::Binary);
+    }
+
+    #[test]
+    fn parse_solve_json_flag() {
+        let args = vec!["solve".into(), "m.json".into(), "--json".into()];
+        let cmd = parse_command(&args).unwrap();
+        match cmd {
+            Cmd::Solve { json, .. } => assert!(json),
+            _ => panic!("expected Solve"),
+        }
+    }
+
+    #[test]
+    fn parse_help_variants() {
+        for a in [vec!["--help"], vec!["-h"], vec!["help"]] {
+            let args: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+            assert!(matches!(parse_command(&args).unwrap(), Cmd::Help));
+        }
+    }
+
+    #[test]
+    fn parse_subcommand_help() {
+        for a in [
+            vec!["solve", "--help"],
+            vec!["analyze", "-h"],
+            vec!["bench", "--help"],
+        ] {
+            let args: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+            assert!(matches!(parse_command(&args).unwrap(), Cmd::Help));
+        }
+    }
+
+    #[test]
+    fn parse_missing_command_errors() {
+        let args: Vec<String> = Vec::new();
+        assert!(parse_command(&args).is_err());
     }
 }

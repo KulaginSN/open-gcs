@@ -266,10 +266,7 @@ mod tests {
             deps: vec![deps_of(&[1]), deps_of(&[0])],
             waves: Vec::new(),
         };
-        assert!(matches!(
-            rebuild(&old, &[]),
-            Err(Error::InvalidModel(_))
-        ));
+        assert!(matches!(rebuild(&old, &[]), Err(Error::InvalidModel(_))));
     }
 
     #[test]
@@ -279,20 +276,14 @@ mod tests {
             deps: vec![deps_of(&[5])],
             waves: Vec::new(),
         };
-        assert!(matches!(
-            rebuild(&old, &[]),
-            Err(Error::InvalidModel(_))
-        ));
+        assert!(matches!(rebuild(&old, &[]), Err(Error::InvalidModel(_))));
     }
 
     #[test]
     fn deps_length_mismatch_is_rejected() {
         let mut old = fixture();
         old.deps.pop();
-        assert!(matches!(
-            rebuild(&old, &[]),
-            Err(Error::InvalidModel(_))
-        ));
+        assert!(matches!(rebuild(&old, &[]), Err(Error::InvalidModel(_))));
     }
 
     #[test]

@@ -50,7 +50,12 @@ pub struct Distance3 {
 impl Distance3 {
     /// Создаёт ограничение расстояния. / Creates a distance constraint.
     pub fn new(a: EntityId, b: EntityId, value: Value) -> Self {
-        Self { a, b, value, ents: [a, b] }
+        Self {
+            a,
+            b,
+            value,
+            ents: [a, b],
+        }
     }
 }
 
@@ -105,7 +110,11 @@ impl Constraint for Distance3 {
         let w: Vec3 = if len > EPS_GUARD {
             diff * (1.0 / len)
         } else {
-            Vec3 { x: 0.0, y: 0.0, z: 0.0 }
+            Vec3 {
+                x: 0.0,
+                y: 0.0,
+                z: 0.0,
+            }
         };
         let vars = collect_vars(ctx, &[(self.a, 3), (self.b, 3)]);
         let ncols = vars.len();
@@ -158,7 +167,11 @@ mod tests {
 
     #[test]
     fn arity_and_dof() {
-        let c = Distance3::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1), Value::Const(40.0));
+        let c = Distance3::new(
+            crate::testutil::eid_at(0),
+            crate::testutil::eid_at(1),
+            Value::Const(40.0),
+        );
         assert_eq!(c.residual_count(), 1);
         assert_eq!(c.dof_removed(), 1);
     }

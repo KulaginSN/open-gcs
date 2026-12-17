@@ -102,7 +102,12 @@ pub struct LimitDistance {
 impl LimitDistance {
     /// Создаёт предел расстояния. / Creates a distance limit.
     pub fn new(a: EntityId, b: EntityId, bound: Bound) -> Self {
-        Self { a, b, bound, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            bound,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     fn distance(&self, ctx: &EvalCtx) -> Result<f64> {
@@ -154,7 +159,9 @@ impl Constraint for LimitDistance {
 
 impl Inequality for LimitDistance {
     fn violation(&self, ctx: &EvalCtx) -> f64 {
-        self.distance(ctx).map(|d| self.bound.violation(d)).unwrap_or(0.0)
+        self.distance(ctx)
+            .map(|d| self.bound.violation(d))
+            .unwrap_or(0.0)
     }
     fn is_active(&self, ctx: &EvalCtx) -> bool {
         let eps = ctx.tol.abs_linear(ctx.scale);
@@ -184,7 +191,12 @@ pub struct LimitAngle {
 impl LimitAngle {
     /// Создаёт предел угла. / Creates an angle limit.
     pub fn new(a: EntityId, b: EntityId, bound: Bound) -> Self {
-        Self { a, b, bound, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            bound,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     fn angle(&self, ctx: &EvalCtx) -> Result<f64> {
@@ -244,7 +256,9 @@ impl Constraint for LimitAngle {
 
 impl Inequality for LimitAngle {
     fn violation(&self, ctx: &EvalCtx) -> f64 {
-        self.angle(ctx).map(|a| self.bound.violation(a)).unwrap_or(0.0)
+        self.angle(ctx)
+            .map(|a| self.bound.violation(a))
+            .unwrap_or(0.0)
     }
     fn is_active(&self, ctx: &EvalCtx) -> bool {
         self.violation(ctx) > -TAU_ANGULAR

@@ -58,7 +58,16 @@ pub(crate) fn p2(p: &[f64]) -> Vec2 {
 
 /// Концы прямой `(a, b)` (4 параметра). / The line endpoints `(a, b)` (4 parameters).
 pub(crate) fn line2_ends(p: &[f64]) -> (Vec2, Vec2) {
-    (Vec2 { x: at(p, 0), y: at(p, 1) }, Vec2 { x: at(p, 2), y: at(p, 3) })
+    (
+        Vec2 {
+            x: at(p, 0),
+            y: at(p, 1),
+        },
+        Vec2 {
+            x: at(p, 2),
+            y: at(p, 3),
+        },
+    )
 }
 
 /// Единичное направление прямой. / The line's unit direction.
@@ -210,7 +219,9 @@ pub(crate) fn need_params<'a>(ctx: &'a EvalCtx, e: EntityId, min: usize) -> Resu
 /// `InvalidModel`, если буфер короче ожидаемого.
 /// `InvalidModel` if the buffer is shorter than expected.
 pub(crate) fn put(out: &mut [f64], i: usize, v: f64) -> Result<()> {
-    let slot = out.get_mut(i).ok_or(Error::InvalidModel("residual buffer too small"))?;
+    let slot = out
+        .get_mut(i)
+        .ok_or(Error::InvalidModel("residual buffer too small"))?;
     *slot = v;
     Ok(())
 }
@@ -242,7 +253,11 @@ pub(crate) fn zero_values(rows: usize, ncols: usize) -> JacValues {
 /// Точка 3D из 3 параметров (нули для недостающих). / A 3D point from 3 parameters (zeros if missing).
 pub(crate) fn read_vec3(ctx: &EvalCtx, e: EntityId) -> Vec3 {
     let p = params(ctx, e);
-    Vec3 { x: at(p, 0), y: at(p, 1), z: at(p, 2) }
+    Vec3 {
+        x: at(p, 0),
+        y: at(p, 1),
+        z: at(p, 2),
+    }
 }
 
 /// Сферические координаты направления `(θ, φ)` из первых двух параметров.
@@ -277,9 +292,24 @@ pub(crate) fn dir_dphi(th: f64, ph: f64) -> Vec3 {
 pub(crate) fn complement_basis(a: Vec3) -> (Vec3, Vec3) {
     let n = a.dot(a).sqrt();
     if n <= EPS_GUARD {
-        return (Vec3 { x: 1.0, y: 0.0, z: 0.0 }, Vec3 { x: 0.0, y: 1.0, z: 0.0 });
+        return (
+            Vec3 {
+                x: 1.0,
+                y: 0.0,
+                z: 0.0,
+            },
+            Vec3 {
+                x: 0.0,
+                y: 1.0,
+                z: 0.0,
+            },
+        );
     }
-    let an = Vec3 { x: a.x / n, y: a.y / n, z: a.z / n };
+    let an = Vec3 {
+        x: a.x / n,
+        y: a.y / n,
+        z: a.z / n,
+    };
     complement(an)
 }
 
@@ -388,7 +418,11 @@ pub(crate) fn dir3(p: &[f64]) -> Vec3 {
     let th = at(p, 0);
     let ph = at(p, 1);
     let cp = ph.cos();
-    Vec3 { x: cp * th.cos(), y: cp * th.sin(), z: ph.sin() }
+    Vec3 {
+        x: cp * th.cos(),
+        y: cp * th.sin(),
+        z: ph.sin(),
+    }
 }
 
 /// Частные производные направления 3D по `(θ, φ)`.
@@ -403,8 +437,16 @@ pub(crate) fn dir3_jac(p: &[f64]) -> (Vec3, Vec3) {
     let (st, ct) = th.sin_cos();
     let (sp, cp) = ph.sin_cos();
     (
-        Vec3 { x: -cp * st, y: cp * ct, z: 0.0 },
-        Vec3 { x: -sp * ct, y: -sp * st, z: cp },
+        Vec3 {
+            x: -cp * st,
+            y: cp * ct,
+            z: 0.0,
+        },
+        Vec3 {
+            x: -sp * ct,
+            y: -sp * st,
+            z: cp,
+        },
     )
 }
 
@@ -421,15 +463,31 @@ pub(crate) fn complement(a: Vec3) -> (Vec3, Vec3) {
     let ay = a.y.abs();
     let az = a.z.abs();
     let axis = if ax <= ay && ax <= az {
-        Vec3 { x: 1.0, y: 0.0, z: 0.0 }
+        Vec3 {
+            x: 1.0,
+            y: 0.0,
+            z: 0.0,
+        }
     } else if ay <= az {
-        Vec3 { x: 0.0, y: 1.0, z: 0.0 }
+        Vec3 {
+            x: 0.0,
+            y: 1.0,
+            z: 0.0,
+        }
     } else {
-        Vec3 { x: 0.0, y: 0.0, z: 1.0 }
+        Vec3 {
+            x: 0.0,
+            y: 0.0,
+            z: 1.0,
+        }
     };
     let e1 = match a.cross(axis).normalized() {
         Some(v) => v,
-        None => Vec3 { x: 1.0, y: 0.0, z: 0.0 },
+        None => Vec3 {
+            x: 1.0,
+            y: 0.0,
+            z: 0.0,
+        },
     };
     let e2 = a.cross(e1);
     (e1, e2)
@@ -438,10 +496,5 @@ pub(crate) fn complement(a: Vec3) -> (Vec3, Vec3) {
 /// Кососимметричная матрица `[v]×` как построчный массив 3×3.
 /// The skew-symmetric matrix `[v]×` as a row-major 3×3 array.
 pub(crate) fn skew(v: Vec3) -> [[f64; 3]; 3] {
-    [
-        [0.0, -v.z, v.y],
-        [v.z, 0.0, -v.x],
-        [-v.y, v.x, 0.0],
-    ]
+    [[0.0, -v.z, v.y], [v.z, 0.0, -v.x], [-v.y, v.x, 0.0]]
 }
-

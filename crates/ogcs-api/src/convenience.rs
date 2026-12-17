@@ -17,9 +17,9 @@ use ogcs_core::{Error, Result};
 use ogcs_geometry::EntityKind;
 use ogcs_math::Vec2;
 
-use ogcs_drag::DragTarget;
 use crate::handles::{ConstraintHandle, EntityHandle};
 use crate::session::{check_finite, Session, SolveReport};
+use ogcs_drag::DragTarget;
 
 impl Session {
     /// Добавляет точку 2D и возвращает её дескриптор.

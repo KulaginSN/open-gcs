@@ -71,7 +71,13 @@ pub fn find_redundant(sub: &Subsystem, j: &Csr, tol: f64) -> Result<Vec<Constrai
 
 // ── conflict.rs — MUS ─────────────────────────────────────────────────────
 pub struct ConflictReport { pub mus: Vec<Vec<ConstraintId>>, pub residual: f64 }
-pub fn minimal_conflict_set(sub: &Subsystem, ctx: &EvalCtx, b: &Budget) -> Result<ConflictReport>;
+pub fn minimal_conflict_set(sub: &Subsystem, ctx: &EvalCtx, m: &Model, b: &Budget)
+    -> Result<ConflictReport>;
+// Несовместность проверяется из детерминированно возмущённого состояния
+// (сдвиг на долю ε_lin = τ_lin·scale): линейный критерий F ∉ range(J) локален
+// и в стационарной точке нелинейной невязки (Perpendicular: cos θ при θ = 0)
+// даёт ложный MUS. Плюс структурные MUS «та же пара сущностей — другое значение»
+// (Distance/Coincident, Angle/Parallel/Perpendicular) без линеаризации.
 fn quickxplain(cs: &[ConstraintId], ctx: &EvalCtx, b: &Budget) -> Result<Vec<ConstraintId>>;
 
 // ── degeneracy.rs ─────────────────────────────────────────────────────────

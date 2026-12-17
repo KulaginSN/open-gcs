@@ -148,12 +148,19 @@ impl Problem for Reduced<'_> {
 
 /// Добавление строк якобиана уровня в накопленное ограничение.
 /// Appending the level Jacobian rows to the accumulated lock.
-fn append_lock(lock: &mut Csr, p: &dyn Problem, x: &[f64], ws: &mut Workspace, order: &mut Vec<usize>) -> Result<()> {
+fn append_lock(
+    lock: &mut Csr,
+    p: &dyn Problem,
+    x: &[f64],
+    ws: &mut Workspace,
+    order: &mut Vec<usize>,
+) -> Result<()> {
     let n = p.n_vars();
     let mut tmp = Workspace::with_capacity(n, p.n_residuals(), 0);
     crate::workspace::assemble(p, x, &mut tmp, order)?;
     for k in 0..tmp.csr.vals.len() {
-        lock.col_idx.push(tmp.csr.col_idx.get(k).copied().unwrap_or(0));
+        lock.col_idx
+            .push(tmp.csr.col_idx.get(k).copied().unwrap_or(0));
         lock.vals.push(tmp.csr.vals.get(k).copied().unwrap_or(0.0));
     }
     let base = lock.row_ptr.last().copied().unwrap_or(0);
@@ -332,7 +339,10 @@ mod tests {
     fn hard_level_is_preserved_by_soft_level() {
         let hard = Fixture::new(2, 1, vec![1.0, 1.0], vec![4.0]);
         let soft = Fixture::new(2, 1, vec![1.0, 0.0], vec![10.0]);
-        let levels = vec![level(PriorityKind::Hard, hard), level(PriorityKind::Soft, soft)];
+        let levels = vec![
+            level(PriorityKind::Hard, hard),
+            level(PriorityKind::Soft, soft),
+        ];
         let mut x = vec![0.0, 0.0];
         let mut ws = Workspace::with_capacity(2, 1, 0);
         lexicographic(&levels, &mut x, &mut ws, &budget(500)).unwrap();
@@ -344,7 +354,10 @@ mod tests {
     fn stay_put_does_not_move_a_satisfied_point() {
         let hard = Fixture::new(2, 1, vec![1.0, 1.0], vec![4.0]);
         let stay = Fixture::new(2, 2, vec![1.0, 0.0, 0.0, 1.0], vec![2.0, 2.0]);
-        let levels = vec![level(PriorityKind::Hard, hard), level(PriorityKind::StayPut, stay)];
+        let levels = vec![
+            level(PriorityKind::Hard, hard),
+            level(PriorityKind::StayPut, stay),
+        ];
         let mut x = vec![0.0, 0.0];
         let mut ws = Workspace::with_capacity(2, 2, 0);
         lexicographic(&levels, &mut x, &mut ws, &budget(300)).unwrap();

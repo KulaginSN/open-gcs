@@ -344,9 +344,7 @@ impl ModelDto {
             for c in &s.constraints {
                 match con_index.get(c) {
                     Some(&i) => cons.push(i),
-                    None => {
-                        return Err(Error::InvalidModel("serde: sketch constraint is unknown"))
-                    }
+                    None => return Err(Error::InvalidModel("serde: sketch constraint is unknown")),
                 }
             }
             sketches.push(SketchDto {
@@ -365,9 +363,7 @@ impl ModelDto {
             for e in &b.attached {
                 match ent_index.get(e) {
                     Some(&i) => attached.push(i),
-                    None => {
-                        return Err(Error::InvalidModel("serde: body attachment is unknown"))
-                    }
+                    None => return Err(Error::InvalidModel("serde: body attachment is unknown")),
                 }
             }
             bodies.push(BodyDto { frame, attached });
@@ -398,8 +394,9 @@ impl ModelDto {
             for v in &e.vars {
                 init.push(v.value);
             }
-            let object = entity_from_kind(kind)
-                .ok_or(Error::InvalidModel("serde: entity kind is not reconstructible"))?;
+            let object = entity_from_kind(kind).ok_or(Error::InvalidModel(
+                "serde: entity kind is not reconstructible",
+            ))?;
             let id = m.add_entity_obj(object, &init);
             let vars = m.vars_of(id).to_vec();
             if vars.len() != e.vars.len() {
@@ -421,7 +418,9 @@ impl ModelDto {
             for &i in &c.entities {
                 match ids.get(i as usize) {
                     Some(&e) => ops.push(e),
-                    None => return Err(Error::InvalidModel("serde: constraint operand is unknown")),
+                    None => {
+                        return Err(Error::InvalidModel("serde: constraint operand is unknown"))
+                    }
                 }
             }
             let args = ConstraintArgs {
@@ -451,9 +450,7 @@ impl ModelDto {
             for &i in &s.constraints {
                 match con_ids.get(i as usize) {
                     Some(&c) => constraints.push(c),
-                    None => {
-                        return Err(Error::InvalidModel("serde: sketch constraint is unknown"))
-                    }
+                    None => return Err(Error::InvalidModel("serde: sketch constraint is unknown")),
                 }
             }
             m.sketches.insert(Sketch {
@@ -616,7 +613,10 @@ mod tests {
     #[test]
     fn model_dto_preserves_dimension_value() {
         let m = two_points();
-        let back = ModelDto::from_model(&m).expect("dto").into_model().expect("model");
+        let back = ModelDto::from_model(&m)
+            .expect("dto")
+            .into_model()
+            .expect("model");
         let cid = back.constraint_ids().next().expect("constraint");
         let c = back.constraint(cid).expect("lookup");
         assert_eq!(c.dimension(), Some(5.0));
@@ -635,7 +635,10 @@ mod tests {
             bounds: (0.0, 10.0),
         };
         assert!(m.variables.set(v, var));
-        let back = ModelDto::from_model(&m).expect("dto").into_model().expect("model");
+        let back = ModelDto::from_model(&m)
+            .expect("dto")
+            .into_model()
+            .expect("model");
         let entity = back.entity_ids().next().expect("entity");
         let w = back.vars_of(entity)[0];
         let got = back.variables.get(w).expect("variable");
@@ -648,11 +651,18 @@ mod tests {
     fn model_dto_preserves_fix_targets() {
         let mut m = Model::new();
         let a = m.add_entity_obj(Box::new(Point2), &[0.0, 0.0]);
-        let c = ogcs_constraints::d2::fix::Fix2::new(a, ogcs_constraints::FixMode::Full, &[1.0, 2.0]);
+        let c =
+            ogcs_constraints::d2::fix::Fix2::new(a, ogcs_constraints::FixMode::Full, &[1.0, 2.0]);
         m.add_constraint_obj(Box::new(c));
-        let back = ModelDto::from_model(&m).expect("dto").into_model().expect("model");
+        let back = ModelDto::from_model(&m)
+            .expect("dto")
+            .into_model()
+            .expect("model");
         let cid = back.constraint_ids().next().expect("constraint");
-        assert_eq!(back.constraint(cid).expect("lookup").fix_targets(), &[1.0, 2.0]);
+        assert_eq!(
+            back.constraint(cid).expect("lookup").fix_targets(),
+            &[1.0, 2.0]
+        );
     }
 
     #[test]
@@ -663,7 +673,10 @@ mod tests {
         let p = m.add_entity_obj(Box::new(Point2), &[4.0, 1.0]);
         let l = m.add_entity_obj(Box::new(Line2::default()), &[0.0, 0.0, 4.0, 0.0]);
         m.add_constraint_obj(Box::new(Coincident2::at_line_end(p, l, LineEnd::End)));
-        let back = ModelDto::from_model(&m).expect("dto").into_model().expect("model");
+        let back = ModelDto::from_model(&m)
+            .expect("dto")
+            .into_model()
+            .expect("model");
         let cid = back.constraint_ids().next().expect("constraint");
         let con = back.constraint(cid).expect("lookup");
         assert_eq!(con.fix_targets(), &[1.0]);
@@ -674,15 +687,26 @@ mod tests {
     fn model_dto_keeps_version() {
         let m = two_points();
         assert_eq!(m.version, 3);
-        let back = ModelDto::from_model(&m).expect("dto").into_model().expect("model");
+        let back = ModelDto::from_model(&m)
+            .expect("dto")
+            .into_model()
+            .expect("model");
         assert_eq!(back.version, 3);
     }
 
     #[test]
     fn journal_dto_round_trips_entries_and_cursor() {
         let mut j = Journal::new();
-        j.push(JournalEntry::SetValue { var: var_from_index(0), from: 1.0, to: 2.0 });
-        j.push(JournalEntry::SetValue { var: var_from_index(1), from: 3.0, to: 4.0 });
+        j.push(JournalEntry::SetValue {
+            var: var_from_index(0),
+            from: 1.0,
+            to: 2.0,
+        });
+        j.push(JournalEntry::SetValue {
+            var: var_from_index(1),
+            from: 3.0,
+            to: 4.0,
+        });
         let dto = JournalDto::from_journal(&j);
         let back = dto.into_journal().expect("journal");
         assert_eq!(back.entries(), j.entries());

@@ -39,7 +39,8 @@ pub fn split_workplanes(m: &Model) -> (Vec<Subsystem>, Vec<Subsystem>) {
     // несогласованной модели (висячая ссылка) используется прежний обход.
     // The entity index comes from the shared model incidence; for an
     // inconsistent model (dangling reference) the previous scan is used.
-    let (entities, index) = match crate::structural::incidence(m) {
+    let layout = m.layout();
+    let (entities, index) = match crate::structural::incidence(m, &layout) {
         Ok(inc) => (inc.entities, inc.ent_index),
         Err(_) => {
             let entities: Vec<EntityId> = m.entity_ids().collect();
@@ -207,8 +208,7 @@ fn collect_vars(m: &Model, entities: &[EntityId], comp: &[u32]) -> Vec<VarId> {
             None => continue,
         };
         for &v in m.vars_of(e) {
-            if !seen.contains_key(&v) {
-                seen.insert(v, ());
+            if seen.insert(v, ()).is_none() {
                 vars.push(v);
             }
         }

@@ -40,7 +40,12 @@ impl FlowNetwork {
     /// Создаёт сеть из `n` вершин без рёбер.
     /// Creates a network of `n` vertices and no edges.
     pub fn new(n: usize) -> Self {
-        Self { n, head: vec![Vec::new(); n], to: Vec::new(), cap: Vec::new() }
+        Self {
+            n,
+            head: vec![Vec::new(); n],
+            to: Vec::new(),
+            cap: Vec::new(),
+        }
     }
 
     /// Добавляет направленное ребро с ёмкостью `cap`.
@@ -71,7 +76,13 @@ impl FlowNetwork {
 
 /// Уровни достижимости в остаточной сети (обход в ширину).
 /// Reachability levels in the residual network (a breadth-first scan).
-fn build_levels(net: &FlowNetwork, level: &mut [i32], queue: &mut Vec<u32>, s: u32, t: u32) -> bool {
+fn build_levels(
+    net: &FlowNetwork,
+    level: &mut [i32],
+    queue: &mut Vec<u32>,
+    s: u32,
+    t: u32,
+) -> bool {
     for slot in level.iter_mut() {
         *slot = -1;
     }
@@ -113,7 +124,13 @@ fn build_levels(net: &FlowNetwork, level: &mut [i32], queue: &mut Vec<u32>, s: u
 
 /// Блокирующий поток в графе уровней — итеративно, с явным стеком пути.
 /// A blocking flow in the level graph — iterative, with an explicit path stack.
-fn blocking_flow(net: &mut FlowNetwork, level: &mut [i32], ptr: &mut [usize], s: u32, t: u32) -> i64 {
+fn blocking_flow(
+    net: &mut FlowNetwork,
+    level: &mut [i32],
+    ptr: &mut [usize],
+    s: u32,
+    t: u32,
+) -> i64 {
     let mut total = 0i64;
     let mut path_nodes: Vec<u32> = Vec::new();
     let mut path_edges: Vec<usize> = Vec::new();
@@ -152,7 +169,12 @@ fn blocking_flow(net: &mut FlowNetwork, level: &mut [i32], ptr: &mut [usize], s:
         let mut pu = ptr.get(uu).copied().unwrap_or(0);
         let mut found: Option<(u32, usize)> = None;
         while pu < deg {
-            let e = net.head.get(uu).and_then(|h| h.get(pu)).copied().unwrap_or(usize::MAX);
+            let e = net
+                .head
+                .get(uu)
+                .and_then(|h| h.get(pu))
+                .copied()
+                .unwrap_or(usize::MAX);
             if e == usize::MAX {
                 break;
             }

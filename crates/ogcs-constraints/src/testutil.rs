@@ -75,6 +75,12 @@ impl Ctx {
             scale: 1.0,
         }
     }
+
+    /// Раскладка параметров тестового контекста.
+    /// The parameter layout of the test context.
+    pub(crate) fn layout(&self) -> &ParamLayout {
+        &self.layout
+    }
 }
 
 /// Выдаёт `n` последовательных `EntityId`.
@@ -87,7 +93,10 @@ pub(crate) fn eids(n: usize) -> Vec<EntityId> {
 /// Возвращает `n`-й по порядку `EntityId` выдачи арены (замена `EntityId::new`).
 /// Returns the `n`-th `EntityId` minted by an arena (replaces `EntityId::new`).
 pub(crate) fn eid_at(n: usize) -> EntityId {
-    eids(n.saturating_add(1)).get(n).copied().unwrap_or_default()
+    eids(n.saturating_add(1))
+        .get(n)
+        .copied()
+        .unwrap_or_default()
 }
 
 /// Строит контекст по набору `(сущность, число параметров, значения)`.
@@ -102,11 +111,7 @@ pub(crate) fn ctx(items: &[(EntityId, usize, &[f64])]) -> Ctx {
         .iter()
         .map(|&(id, n, _)| (id, TestEntity { params: n }))
         .collect();
-    let layout = ParamLayout::build(
-        entities
-            .iter()
-            .map(|(id, e)| (*id, e as &dyn Entity)),
-    );
+    let layout = ParamLayout::build(entities.iter().map(|(id, e)| (*id, e as &dyn Entity)));
     let mut x = vec![0.0f64; layout.total_vars()];
     for &(id, n, vals) in items {
         let r = layout.range(id);
@@ -116,7 +121,11 @@ pub(crate) fn ctx(items: &[(EntityId, usize, &[f64])]) -> Ctx {
             }
         }
     }
-    Ctx { x, layout, tol: Tolerances::for_scale(1.0) }
+    Ctx {
+        x,
+        layout,
+        tol: Tolerances::for_scale(1.0),
+    }
 }
 
 /// Сверяет аналитический якобиан с центральными конечными разностями.

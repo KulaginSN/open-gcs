@@ -202,7 +202,9 @@ impl Constraint for ScreenConstraint {
 
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         if out.len() < self.n {
-            return Err(ogcs_core::Error::InvalidModel("drag: screen residual buffer"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "drag: screen residual buffer",
+            ));
         }
         for i in 0..self.n {
             let value = match self.var_of(ctx, i) {

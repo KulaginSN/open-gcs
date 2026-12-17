@@ -34,8 +34,8 @@ use crate::dto::ModelDto;
 use crate::migration::{check_tree, migrate, validate_document, Document};
 use crate::schema::{MAX_DEPTH, MAX_NODES, MAX_PAYLOAD_BYTES};
 use crate::versioning::{
-    le_u32_at, CRC_OFFSET, FRAME_HEADER_LEN, LEN_OFFSET, MODEL_MAGIC,
-    SCHEMA_VERSION, VERSION_OFFSET,
+    le_u32_at, CRC_OFFSET, FRAME_HEADER_LEN, LEN_OFFSET, MODEL_MAGIC, SCHEMA_VERSION,
+    VERSION_OFFSET,
 };
 
 /// Тег пустого значения. / Tag of the null value.
@@ -389,7 +389,7 @@ impl Reader<'_> {
         let mut k: u32 = 0;
         while k < VARINT_MAX_BYTES {
             let b = self.byte()?;
-            let payload = u64::from(b & (VARINT_CONTINUE as u8 ^ 0xFF));
+            let payload = u64::from(b & (VARINT_CONTINUE ^ 0xFF));
             let part = payload
                 .checked_shl(shift)
                 .ok_or(Error::InvalidModel("serde: varint overflow"))?;
@@ -412,7 +412,9 @@ impl Reader<'_> {
         let n = usize::try_from(self.varint()?)
             .map_err(|_| Error::InvalidModel("serde: container length overflow"))?;
         if n > self.remaining() {
-            return Err(Error::InvalidModel("serde: container length exceeds payload"));
+            return Err(Error::InvalidModel(
+                "serde: container length exceeds payload",
+            ));
         }
         Ok(n)
     }
@@ -637,10 +639,7 @@ mod tests {
         for v in [0u64, 1, 127, 128, 300, u64::MAX] {
             let mut buf = Vec::new();
             put_varint(&mut buf, v);
-            let mut r = Reader {
-                buf: &buf,
-                pos: 0,
-            };
+            let mut r = Reader { buf: &buf, pos: 0 };
             assert_eq!(r.varint().unwrap(), v);
             assert_eq!(r.remaining(), 0);
         }
@@ -649,10 +648,7 @@ mod tests {
     #[test]
     fn varint_rejects_overlong_encoding() {
         let buf = [VARINT_CONTINUE; 12];
-        let mut r = Reader {
-            buf: &buf,
-            pos: 0,
-        };
+        let mut r = Reader { buf: &buf, pos: 0 };
         assert!(r.varint().is_err());
     }
 
@@ -660,14 +656,18 @@ mod tests {
     fn varint_rejects_overflowing_bits() {
         // 10-й байт с значением > 1 выходит за 64 бита. / A 10th byte > 1 exceeds 64 bits.
         let buf = [
-            VARINT_CONTINUE, VARINT_CONTINUE, VARINT_CONTINUE, VARINT_CONTINUE,
-            VARINT_CONTINUE, VARINT_CONTINUE, VARINT_CONTINUE, VARINT_CONTINUE,
-            VARINT_CONTINUE, 0x7F,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            VARINT_CONTINUE,
+            0x7F,
         ];
-        let mut r = Reader {
-            buf: &buf,
-            pos: 0,
-        };
+        let mut r = Reader { buf: &buf, pos: 0 };
         assert!(r.varint().is_err());
     }
 
@@ -774,6 +774,45 @@ mod tests {
     }
 
     #[test]
+    fn json_ogb_json_round_trip_preserves_awkward_float_bits() {
+        // Неудобные float: кратчайшая запись, субнормали, края диапазона, соседние ULP.
+        // Awkward floats: shortest repr, subnormals, range edges, neighbouring ULPs.
+        let f = Fixture {
+            id: 11,
+            name: "floats".to_owned(),
+            values: vec![
+                0.1,
+                0.2,
+                0.300_000_000_000_000_04,
+                1.0 / 3.0,
+                0.199_999_999_999_999_98,
+                1.000_000_000_000_000_2,
+                9007199254740993.0,
+                f64::MIN_POSITIVE,
+                f64::from_bits(1),
+                f64::from_bits(f64::MIN_POSITIVE.to_bits() - 1),
+                2.225_073_858_507_201e-308,
+                1.0e-300,
+                1.0e300,
+                -1.234_567_890_123_456_7e-200,
+                f64::MAX,
+            ],
+            flag: false,
+            nested: Vec::new(),
+        };
+        let json = crate::json::to_json_value(&f, false).unwrap();
+        let parsed: Fixture = crate::json::from_json_str(&json).unwrap();
+        let ogb = to_binary_value(&parsed).unwrap();
+        let from_ogb: Fixture = from_binary_bytes(&ogb).unwrap();
+        let json2 = crate::json::to_json_value(&from_ogb, false).unwrap();
+        let back: Fixture = crate::json::from_json_str(&json2).unwrap();
+        let expected: Vec<u64> = f.values.iter().map(|v| v.to_bits()).collect();
+        let got: Vec<u64> = back.values.iter().map(|v| v.to_bits()).collect();
+        assert_eq!(expected, got);
+        assert_eq!(back, f);
+    }
+
+    #[test]
     fn binary_encoding_is_deterministic() {
         let f = fixture();
         assert_eq!(to_binary_value(&f).unwrap(), to_binary_value(&f).unwrap());
@@ -841,10 +880,7 @@ mod tests {
             bytes.get(0..MAGIC_LEN).unwrap_or(&[]),
             MODEL_MAGIC.as_slice()
         );
-        assert_eq!(
-            le_u32_at(&bytes, VERSION_OFFSET).unwrap(),
-            SCHEMA_VERSION
-        );
+        assert_eq!(le_u32_at(&bytes, VERSION_OFFSET).unwrap(), SCHEMA_VERSION);
         let len = le_u32_at(&bytes, LEN_OFFSET).unwrap() as usize;
         assert_eq!(bytes.len(), FRAME_HEADER_LEN.saturating_add(len));
     }

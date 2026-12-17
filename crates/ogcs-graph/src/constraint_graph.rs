@@ -150,7 +150,10 @@ mod tests {
 
     #[test]
     fn neighbors_of_isolated_vertex_is_empty() {
-        let g = ConstraintGraph { n: 3, edges: vec![(0, 1, 1)] };
+        let g = ConstraintGraph {
+            n: 3,
+            edges: vec![(0, 1, 1)],
+        };
         assert_eq!(g.neighbors(2).count(), 0);
     }
 

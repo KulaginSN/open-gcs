@@ -19,8 +19,8 @@ use ogcs_core::{Error, Result};
 use ogcs_math::{Transform3, Vec3};
 
 use crate::frame_from_points::{
-    add3, finite3, make_transform, mat3_from_quat, mul3, quat_from_mat3, quat_normalize, sub3,
-    v3, Mat3,
+    add3, finite3, make_transform, mat3_from_quat, mul3, quat_from_mat3, quat_normalize, sub3, v3,
+    Mat3,
 };
 use crate::point_two_distances::EPS_GUARD;
 

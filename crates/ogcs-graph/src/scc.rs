@@ -155,7 +155,10 @@ pub fn tarjan_iterative(g: &DiGraph) -> Scc {
         }
     }
 
-    Scc { labels, count: count as usize }
+    Scc {
+        labels,
+        count: count as usize,
+    }
 }
 
 #[cfg(test)]
@@ -201,8 +204,14 @@ mod tests {
     #[test]
     fn tarjan_is_deterministic() {
         let g = cycle3();
-        let Scc { labels: a, count: ca } = tarjan_iterative(&g);
-        let Scc { labels: b, count: cb } = tarjan_iterative(&g);
+        let Scc {
+            labels: a,
+            count: ca,
+        } = tarjan_iterative(&g);
+        let Scc {
+            labels: b,
+            count: cb,
+        } = tarjan_iterative(&g);
         assert_eq!(a, b);
         assert_eq!(ca, cb);
     }

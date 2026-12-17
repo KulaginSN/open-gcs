@@ -662,13 +662,7 @@ fn givens(
 
 /// Линейная комбинация двух отсортированных разреженных строк.
 /// Linear combination of two sorted sparse rows.
-fn combine(
-    a: &[(usize, f64)],
-    b: &[(usize, f64)],
-    ca: f64,
-    cb: f64,
-    out: &mut Vec<(usize, f64)>,
-) {
+fn combine(a: &[(usize, f64)], b: &[(usize, f64)], ca: f64, cb: f64, out: &mut Vec<(usize, f64)>) {
     out.clear();
     let mut i = 0usize;
     let mut j = 0usize;
@@ -715,7 +709,10 @@ fn sum_duplicates(row: &mut Vec<(usize, f64)>) {
             None => break,
         };
         if w > 0 {
-            let same = row.get(w.saturating_sub(1)).map(|&(pc, _)| pc == c).unwrap_or(false);
+            let same = row
+                .get(w.saturating_sub(1))
+                .map(|&(pc, _)| pc == c)
+                .unwrap_or(false);
             if same {
                 if let Some(slot) = row.get_mut(w.saturating_sub(1)) {
                     slot.1 += v;

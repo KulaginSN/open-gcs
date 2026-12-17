@@ -83,7 +83,7 @@
 симлинк `libpython*.so` (дистрибутив без `python3-dev`); при отсутствии симлинка нужен
 `python3-dev`.
 
-Все тесты проходят: `cargo test --no-fail-fast --workspace` — **2177 passed, 0 failed,
+Все тесты проходят: `cargo test --no-fail-fast --workspace` — **2197 passed, 0 failed,
 3 ignored**. Ранее падавшие 14 тестов в 6 нижних крейтах исправлены:
 
 - `ogcs-analytic` (`ssa_ambiguous_case_has_two_solutions`) — данные теста заменены на

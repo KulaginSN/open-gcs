@@ -25,7 +25,7 @@
 //              hence `tangent` takes no σ sign.
 
 use ogcs_constraints::ConstraintKind;
-use ogcs_core::{Error, EntityId, Result};
+use ogcs_core::{EntityId, Error, Result};
 use ogcs_geometry::EntityKind;
 use ogcs_model::Model;
 
@@ -69,11 +69,7 @@ pub struct SketchBuilder<'a> {
 impl<'a> SketchBuilder<'a> {
     /// Создание построителя (внутренний конструктор транзакции).
     /// Creating the builder (the internal transaction constructor).
-    pub(crate) fn new(
-        model: &'a mut Model,
-        error: &'a mut Option<Error>,
-        plane: PlaneRef,
-    ) -> Self {
+    pub(crate) fn new(model: &'a mut Model, error: &'a mut Option<Error>, plane: PlaneRef) -> Self {
         Self {
             model,
             error,

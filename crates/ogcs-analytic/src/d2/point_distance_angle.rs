@@ -28,12 +28,7 @@ use crate::point_two_distances::{add2, finite2, mul2, rot2, v2};
 /// # Ошибки / Errors
 /// Ошибок не возвращает: неконечные данные дают пустой набор.
 /// Returns no errors: non-finite data yields an empty set.
-pub fn solve_distance_angle(
-    base: Vec2,
-    dir: f64,
-    dist: f64,
-    angle: f64,
-) -> SmallVec<Vec2, 2> {
+pub fn solve_distance_angle(base: Vec2, dir: f64, dist: f64, angle: f64) -> SmallVec<Vec2, 2> {
     let mut out = SmallVec::new();
     if !finite2(base) || !dir.is_finite() || !dist.is_finite() || !angle.is_finite() {
         return out;

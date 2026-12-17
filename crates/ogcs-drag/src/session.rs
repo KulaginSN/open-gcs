@@ -278,13 +278,7 @@ impl DragState {
             pattern: &self.pattern,
             weights: &self.weights,
         };
-        let step = levenberg_marquardt(
-            &problem,
-            &mut self.scratch,
-            &mut self.ws,
-            &self.options,
-            b,
-        );
+        let step = levenberg_marquardt(&problem, &mut self.scratch, &mut self.ws, &self.options, b);
 
         let mut stats = SolveStats::default();
         let mut timed_out = false;
@@ -439,7 +433,6 @@ impl DragState {
     }
 }
 
-
 /// Сессия перетаскивания (фасад): цель и лениво подготовленное состояние.
 /// Drag session (facade): the target and lazily prepared state.
 ///
@@ -574,7 +567,9 @@ impl<'a> Parts<'a> {
                 c.residuals(&eval, out)?;
             }
         }
-        let end = self.screen_row0.saturating_add(self.screen.residual_count());
+        let end = self
+            .screen_row0
+            .saturating_add(self.screen.residual_count());
         if let Some(out) = r.get_mut(self.screen_row0..end) {
             self.screen.residuals(&eval, out)?;
         }
@@ -609,7 +604,13 @@ impl<'a> Parts<'a> {
         jb.vars.clear();
         jb.values.clear();
         self.screen.jacobian(&eval, &mut jb)?;
-        push_block(j, &jb, self.cols, self.screen_row0, self.screen.residual_count());
+        push_block(
+            j,
+            &jb,
+            self.cols,
+            self.screen_row0,
+            self.screen.residual_count(),
+        );
         Ok(())
     }
 }
@@ -761,11 +762,7 @@ fn analysis_of(m: &Model, layout: &ParamLayout) -> Analysis {
 }
 
 /// Подпись конфигурации по состоянию. / Configuration signature for a state.
-fn signature_of(
-    m: &Model,
-    layout: &ParamLayout,
-    x: &[f64],
-) -> Result<BranchSignature> {
+fn signature_of(m: &Model, layout: &ParamLayout, x: &[f64]) -> Result<BranchSignature> {
     let mut items: Vec<(EntityId, &dyn Entity, &[f64])> = Vec::new();
     for e in m.entity_ids() {
         let ent = match m.entity(e) {

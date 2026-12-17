@@ -11,8 +11,8 @@
 
 use crate::change_set::ChangeSet;
 use crate::model::Model;
-use ogcs_core::{ConstraintId, EntityId, Result, VarId};
 use ogcs_constraints::Constraint;
+use ogcs_core::{ConstraintId, EntityId, Result, VarId};
 use ogcs_geometry::Entity;
 
 /// Операция транзакции (минимальное работоспособное определение, D-018).
@@ -70,13 +70,20 @@ pub struct Transaction<'a> {
 impl<'a> Transaction<'a> {
     /// Начинает транзакцию над моделью. / Begins a transaction over the model.
     pub fn begin(model: &'a mut Model) -> Self {
-        Self { model, ops: Vec::new(), done: false }
+        Self {
+            model,
+            ops: Vec::new(),
+            done: false,
+        }
     }
 
     /// Ставит в очередь добавление сущности. / Queues an entity addition.
     pub fn add_entity(&mut self, e: Box<dyn Entity>, init: &[f64]) {
         if !self.done {
-            self.ops.push(Op::AddEntity { entity: e, init: init.to_vec() });
+            self.ops.push(Op::AddEntity {
+                entity: e,
+                init: init.to_vec(),
+            });
         }
     }
 
@@ -129,7 +136,9 @@ impl<'a> Transaction<'a> {
                 }
                 Op::SetValue { var, .. } => {
                     if !self.model.variables.contains(*var) {
-                        return Err(ogcs_core::Error::InvalidModel("unknown variable in transaction"));
+                        return Err(ogcs_core::Error::InvalidModel(
+                            "unknown variable in transaction",
+                        ));
                     }
                 }
                 Op::AddEntity { .. } | Op::AddConstraint { .. } => {}
@@ -200,7 +209,10 @@ mod tests {
     #[test]
     fn commit_set_value_updates_and_tracks() {
         let mut m = Model::new();
-        let v = crate::variable::Variable { value: 1.0, ..crate::variable::Variable::default() };
+        let v = crate::variable::Variable {
+            value: 1.0,
+            ..crate::variable::Variable::default()
+        };
         let id = m.variables.alloc(v);
         let cs = {
             let mut tx = Transaction::begin(&mut m);
@@ -215,7 +227,10 @@ mod tests {
     #[test]
     fn rollback_leaves_model_unchanged() {
         let mut m = Model::new();
-        let v = crate::variable::Variable { value: 1.0, ..crate::variable::Variable::default() };
+        let v = crate::variable::Variable {
+            value: 1.0,
+            ..crate::variable::Variable::default()
+        };
         let id = m.variables.alloc(v);
         let version = m.version;
         {
@@ -237,7 +252,10 @@ mod tests {
         // skip slot 0 (the live variable) and use slot 1.
         let _ = va.insert(ogcs_core::VarTag);
         let ghost = va.insert(ogcs_core::VarTag);
-        let v = crate::variable::Variable { value: 1.0, ..crate::variable::Variable::default() };
+        let v = crate::variable::Variable {
+            value: 1.0,
+            ..crate::variable::Variable::default()
+        };
         let real = m.variables.alloc(v);
         let result = {
             let mut tx = Transaction::begin(&mut m);
@@ -266,7 +284,10 @@ mod tests {
     #[test]
     fn drop_without_commit_discards_ops() {
         let mut m = Model::new();
-        let v = crate::variable::Variable { value: 2.0, ..crate::variable::Variable::default() };
+        let v = crate::variable::Variable {
+            value: 2.0,
+            ..crate::variable::Variable::default()
+        };
         let id = m.variables.alloc(v);
         {
             let mut tx = Transaction::begin(&mut m);

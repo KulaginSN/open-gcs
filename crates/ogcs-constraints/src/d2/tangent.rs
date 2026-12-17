@@ -66,7 +66,12 @@ pub struct Tangent2 {
 impl Tangent2 {
     /// Создаёт касание. / Creates a tangency constraint.
     pub fn new(a: EntityId, b: EntityId, side: TangentSide) -> Self {
-        Self { a, b, side, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            side,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     /// Эффективная сторона для пары окружностей при `Auto`.
@@ -139,7 +144,11 @@ impl Constraint for Tangent2 {
                 let c2 = circle_center(pb);
                 let dvec = c1 - c2;
                 let d = dvec.norm();
-                let w = if d > EPS_GUARD { dvec * (1.0 / d) } else { Vec2 { x: 0.0, y: 0.0 } };
+                let w = if d > EPS_GUARD {
+                    dvec * (1.0 / d)
+                } else {
+                    Vec2 { x: 0.0, y: 0.0 }
+                };
                 let side = self.effective_side(pa, pb);
                 let r1 = circle_radius(pa);
                 let r2 = circle_radius(pb);
@@ -253,7 +262,10 @@ mod tests {
     #[test]
     fn tangent2_line_circle_normal_and_fd() {
         let id = eids(2);
-        let c = ctx(&[(id[0], 4, &[0.0, 0.0, 4.0, 0.0]), (id[1], 3, &[2.0, 1.0, 1.0])]);
+        let c = ctx(&[
+            (id[0], 4, &[0.0, 0.0, 4.0, 0.0]),
+            (id[1], 3, &[2.0, 1.0, 1.0]),
+        ]);
         let con = Tangent2::new(id[0], id[1], TangentSide::External);
         let mut r = [9.0; 1];
         con.residuals(&c.eval(), &mut r).unwrap();
@@ -266,7 +278,10 @@ mod tests {
         let id = eids(2);
         let c = ctx(&[(id[0], 3, &[0.0, 0.0, 0.0]), (id[1], 3, &[3.0, 0.0, 2.0])]);
         let con = Tangent2::new(id[0], id[1], TangentSide::Auto);
-        assert_eq!(con.degeneracy(&c.eval()), Some(Degeneracy::ZeroRadius { e: id[0] }));
+        assert_eq!(
+            con.degeneracy(&c.eval()),
+            Some(Degeneracy::ZeroRadius { e: id[0] })
+        );
         let mut r = [0.0; 1];
         con.residuals(&c.eval(), &mut r).unwrap();
         assert!(r[0].is_finite());

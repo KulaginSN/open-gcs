@@ -50,7 +50,13 @@ pub struct LinearPattern {
 impl LinearPattern {
     /// Создаёт генератор паттерна. / Creates a pattern generator.
     pub fn new(base: EntityId, count: u16, step: Value, dir: EntityId) -> Self {
-        Self { base, count, step, dir, ents: [base, dir] }
+        Self {
+            base,
+            count,
+            step,
+            dir,
+            ents: [base, dir],
+        }
     }
 }
 
@@ -131,7 +137,13 @@ pub struct CircularPattern {
 impl CircularPattern {
     /// Создаёт генератор паттерна. / Creates a pattern generator.
     pub fn new(base: EntityId, center: EntityId, count: u16, angle: Value) -> Self {
-        Self { base, center, count, angle, ents: [base, center] }
+        Self {
+            base,
+            center,
+            count,
+            angle,
+            ents: [base, center],
+        }
     }
 }
 
@@ -188,7 +200,12 @@ mod tests {
 
     #[test]
     fn linear_pattern_is_declarative() {
-        let p = LinearPattern::new(crate::testutil::eid_at(0), 4, Value::Const(10.0), crate::testutil::eid_at(1));
+        let p = LinearPattern::new(
+            crate::testutil::eid_at(0),
+            4,
+            Value::Const(10.0),
+            crate::testutil::eid_at(1),
+        );
         assert_eq!(p.residual_count(), 0);
         assert_eq!(p.dof_removed(), 0);
         assert_eq!(p.arity(), 2);
@@ -197,7 +214,12 @@ mod tests {
 
     #[test]
     fn circular_pattern_is_declarative() {
-        let p = CircularPattern::new(crate::testutil::eid_at(0), crate::testutil::eid_at(1), 6, Value::Const(1.0));
+        let p = CircularPattern::new(
+            crate::testutil::eid_at(0),
+            crate::testutil::eid_at(1),
+            6,
+            Value::Const(1.0),
+        );
         assert_eq!(p.residual_count(), 0);
         assert_eq!(p.dof_removed(), 0);
         assert_eq!(p.arity(), 2);

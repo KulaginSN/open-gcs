@@ -26,9 +26,7 @@ mod suggestions;
 pub use crate::conflict::{minimal_conflict_set, ConflictReport};
 pub use crate::degeneracy::scan_degeneracies;
 pub use crate::dof::{numerical_dof, structural_dof, DofReport};
-pub use crate::explanation::{
-    explain, Analysis, Explanation, ExplanationItem, Severity,
-};
+pub use crate::explanation::{explain, Analysis, Explanation, ExplanationItem, Severity};
 pub use crate::free_motions::{free_motions, FreeMotion, MotionKind};
 pub use crate::rank::{block_rank, RankInfo};
 pub use crate::redundancy::find_redundant;

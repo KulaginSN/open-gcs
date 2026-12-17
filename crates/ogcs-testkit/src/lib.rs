@@ -58,9 +58,7 @@ pub mod oracle;
 pub use assert::{
     assert_bitwise_deterministic, assert_branch_preserved, assert_dof, assert_residuals_below,
 };
-pub use fixtures::{
-    four_bar_linkage, pathological_zero_length, redundant_parallel, triangle_345,
-};
+pub use fixtures::{four_bar_linkage, pathological_zero_length, redundant_parallel, triangle_345};
 pub use generators::{arbitrary_assembly, arbitrary_sketch, well_constrained_sketch};
 pub use golden::{assert_matches_golden, update_golden};
 pub use metamorphic::{permute_constraints, rotate, scale, translate};

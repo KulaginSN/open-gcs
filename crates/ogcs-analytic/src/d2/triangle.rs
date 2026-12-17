@@ -82,7 +82,9 @@ pub fn solve_triangle(spec: TriangleSpec) -> Result<SmallVec<TriangleSolution, 2
                 return Err(Error::InvalidModel("analytic: non-positive triangle side"));
             }
             if a + b < c - eps || a + c < b - eps || b + c < a - eps {
-                return Err(Error::InvalidModel("analytic: triangle inequality violated"));
+                return Err(Error::InvalidModel(
+                    "analytic: triangle inequality violated",
+                ));
             }
             let cos_a = (b * b + c * c - a * a) / (2.0 * b * c);
             if !cos_a.is_finite() || cos_a.abs() > 1.0 + TAU_ANGULAR {

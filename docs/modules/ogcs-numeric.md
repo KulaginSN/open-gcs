@@ -102,6 +102,9 @@ pub struct LmOptions { pub lambda0: f64, pub lambda_up: f64, pub lambda_down: f6
                       pub max_iters: u32, pub geodesic: bool, pub marquardt_scaling: bool }
 pub fn levenberg_marquardt(p: &dyn Problem, x: &mut [f64], ws: &mut Workspace,
                            opt: &LmOptions, b: &Budget) -> Result<SolveStats>;
+// Масштабирование Марквардта: D = max(diag(JᵀJ), 1) — столбец слабее единичного
+// веса демпфируется единичным весом (как нулевой). / Marquardt scaling:
+// D = max(diag(JᵀJ), 1) — weak columns are damped with the unit weight.
 // ── least_squares/dogleg.rs ───────────────────────────────────────────────
 pub fn dogleg(p: &dyn Problem, x: &mut [f64], ws: &mut Workspace,
               tr: &mut TrustRegion, b: &Budget) -> Result<SolveStats>;

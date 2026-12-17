@@ -43,9 +43,8 @@ fn weighted_row_dot(j: &Csr, a: usize, b: usize, d: &[f64]) -> f64 {
         let ck = j.col_idx.get(k).copied().unwrap_or(u32::MAX);
         if ci == ck {
             let w = v_at(d, ci as usize);
-            acc += j.vals.get(i).copied().unwrap_or(0.0)
-                * w
-                * j.vals.get(k).copied().unwrap_or(0.0);
+            acc +=
+                j.vals.get(i).copied().unwrap_or(0.0) * w * j.vals.get(k).copied().unwrap_or(0.0);
             i = i.saturating_add(1);
             k = k.saturating_add(1);
         } else if ci < ck {
@@ -93,7 +92,9 @@ pub fn minimum_norm_change(
 ) -> Result<SolveStats> {
     let (n, m) = dims(p, x)?;
     if x0.len() != n {
-        return Err(Error::InvalidModel("numeric: minimum_norm x0 length mismatch"));
+        return Err(Error::InvalidModel(
+            "numeric: minimum_norm x0 length mismatch",
+        ));
     }
     if n == 0 {
         return Ok(stats(0, 0.0, 0.0, 0, SolveStatus::Solved));
@@ -204,7 +205,9 @@ pub fn minimum_norm_change(
                 v_set(&mut scratch.rhs, i, *v);
             }
             let j = &ws.csr;
-            let LinScratch { p: tmp, rhs: brhs, .. } = &mut scratch;
+            let LinScratch {
+                p: tmp, rhs: brhs, ..
+            } = &mut scratch;
             let mut apply = |v: &[f64], out: &mut [f64]| {
                 tspmv(j, v, tmp);
                 for (i, t) in tmp.iter_mut().enumerate() {
@@ -252,7 +255,8 @@ mod tests {
         let x0 = p.start(0.0);
         let mut x = x0.clone();
         let mut ws = p.ws();
-        let s = minimum_norm_change(&p, &x0, &mut x, &unit_weights(3), &mut ws, &budget(100)).unwrap();
+        let s =
+            minimum_norm_change(&p, &x0, &mut x, &unit_weights(3), &mut ws, &budget(100)).unwrap();
         assert_eq!(s.status, SolveStatus::Solved);
         assert!((x[0] - 5.0).abs() <= 1.0e-8);
         assert!(x[1].abs() <= 1.0e-12);
@@ -291,7 +295,8 @@ mod tests {
         let x0 = p.start(0.0);
         let mut x = vec![100.0, 100.0, 100.0];
         let mut ws = p.ws();
-        let s = minimum_norm_change(&p, &x0, &mut x, &unit_weights(3), &mut ws, &budget(1)).unwrap();
+        let s =
+            minimum_norm_change(&p, &x0, &mut x, &unit_weights(3), &mut ws, &budget(1)).unwrap();
         assert_eq!(s.status, SolveStatus::Timeout);
         assert!(s.residual_norm.is_finite());
     }
@@ -317,6 +322,8 @@ mod tests {
         let x0 = vec![0.0];
         let mut x = vec![0.0; 3];
         let mut ws = p.ws();
-        assert!(minimum_norm_change(&p, &x0, &mut x, &unit_weights(3), &mut ws, &budget(10)).is_err());
+        assert!(
+            minimum_norm_change(&p, &x0, &mut x, &unit_weights(3), &mut ws, &budget(10)).is_err()
+        );
     }
 }

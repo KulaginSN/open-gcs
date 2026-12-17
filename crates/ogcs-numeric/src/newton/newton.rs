@@ -79,10 +79,14 @@ pub fn newton(
 ) -> Result<SolveStats> {
     let (n, m) = dims(p, x)?;
     if m != n {
-        return Err(Error::InvalidModel("numeric: newton requires a square block"));
+        return Err(Error::InvalidModel(
+            "numeric: newton requires a square block",
+        ));
     }
     if !opt.tol.is_finite() || opt.tol <= 0.0 {
-        return Err(Error::InvalidModel("numeric: newton tolerance must be positive"));
+        return Err(Error::InvalidModel(
+            "numeric: newton tolerance must be positive",
+        ));
     }
     if n == 0 {
         return Ok(stats(0, 0.0, 0.0, 0, SolveStatus::Solved));

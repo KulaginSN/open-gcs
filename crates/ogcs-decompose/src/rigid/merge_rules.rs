@@ -30,11 +30,7 @@ use crate::cluster::RigidCluster;
 /// # Ошибки / Errors
 /// Ошибок нет: неподходящая пара даёт `None`.
 /// No errors: an unsuitable pair yields `None`.
-pub fn try_merge(
-    a: &RigidCluster,
-    b: &RigidCluster,
-    shared: &[EntityId],
-) -> Option<RigidCluster> {
+pub fn try_merge(a: &RigidCluster, b: &RigidCluster, shared: &[EntityId]) -> Option<RigidCluster> {
     if a.entities.is_empty() || b.entities.is_empty() || shared.is_empty() {
         return None;
     }

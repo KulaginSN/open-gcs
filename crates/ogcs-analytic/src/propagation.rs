@@ -283,7 +283,10 @@ pub fn propagate(
             remaining.push(cid);
         }
     }
-    Ok(PropagateResult { assigned, remaining })
+    Ok(PropagateResult {
+        assigned,
+        remaining,
+    })
 }
 
 /// Элемент якобиана (строка `row`, столбец `col`).

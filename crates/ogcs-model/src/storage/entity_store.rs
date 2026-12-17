@@ -74,7 +74,10 @@ impl EntityStore {
     /// Сущности данного типа в порядке добавления.
     /// Entities of the given kind in insertion order.
     pub fn of_kind(&self, k: EntityKind) -> impl Iterator<Item = EntityId> + '_ {
-        self.by_kind.get(&k).into_iter().flat_map(|v| v.iter().copied())
+        self.by_kind
+            .get(&k)
+            .into_iter()
+            .flat_map(|v| v.iter().copied())
     }
 
     /// Сущности эскиза; неизвестный эскиз → пустой срез.
@@ -117,7 +120,10 @@ mod tests {
     }
 
     fn rec() -> EntityRec {
-        EntityRec { entity: std::sync::Arc::new(TestPoint), vars: Vec::new() }
+        EntityRec {
+            entity: std::sync::Arc::new(TestPoint),
+            vars: Vec::new(),
+        }
     }
 
     #[test]

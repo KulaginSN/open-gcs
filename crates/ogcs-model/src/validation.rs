@@ -102,7 +102,9 @@ pub fn validate(m: &Model) -> Result<ValidationReport> {
         if arity != rec.entities.len() {
             report.type_errors.push((cid, "constraint arity mismatch"));
         } else if rec.constraint.residual_count() == 0 && !rec.constraint.is_driven() {
-            report.type_errors.push((cid, "constraint has no residuals"));
+            report
+                .type_errors
+                .push((cid, "constraint has no residuals"));
         }
     }
 
@@ -176,7 +178,12 @@ mod tests {
     }
 
     fn var(value: f64) -> Variable {
-        Variable { value, status: VarStatus::Free, scale: 1.0, bounds: (1.0, -1.0) }
+        Variable {
+            value,
+            status: VarStatus::Free,
+            scale: 1.0,
+            bounds: (1.0, -1.0),
+        }
     }
 
     #[test]
@@ -201,7 +208,11 @@ mod tests {
         let mut m = Model::new();
         // Сущность id[0] отсутствует в модели; ограничение ссылается на неё.
         // Entity id[0] is missing from the model; the constraint references it.
-        let c = MockConstraint { ents: vec![ids[0]], arity: 1, residuals: 1 };
+        let c = MockConstraint {
+            ents: vec![ids[0]],
+            arity: 1,
+            residuals: 1,
+        };
         m.add_constraint_obj(Box::new(c));
         let report = validate(&m).unwrap();
         assert!(report.dangling.contains(&ids[0]));
@@ -213,7 +224,11 @@ mod tests {
         let mut m = Model::new();
         // Арность 2 при одной сущности в записи → ошибка типа.
         // Arity 2 with a single recorded entity → type error.
-        let c = MockConstraint { ents: vec![ids[0]], arity: 2, residuals: 1 };
+        let c = MockConstraint {
+            ents: vec![ids[0]],
+            arity: 2,
+            residuals: 1,
+        };
         m.add_constraint_obj(Box::new(c));
         let report = validate(&m).unwrap();
         assert_eq!(report.type_errors.len(), 1);

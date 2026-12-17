@@ -35,7 +35,11 @@ pub struct EqualLength {
 impl EqualLength {
     /// Создаёт равенство длин. / Creates an equal-length constraint.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     fn length(p: &[f64]) -> f64 {
@@ -73,7 +77,14 @@ impl Constraint for EqualLength {
         let mut vars = entity_vars(ctx.layout, self.a, 4);
         vars.extend(entity_vars(ctx.layout, self.b, 4));
         let vals = [
-            -u1.x / s, -u1.y / s, u1.x / s, u1.y / s, u2.x / s, u2.y / s, -u2.x / s, -u2.y / s,
+            -u1.x / s,
+            -u1.y / s,
+            u1.x / s,
+            u1.y / s,
+            u2.x / s,
+            u2.y / s,
+            -u2.x / s,
+            -u2.y / s,
         ];
         fill_block(out, &vars, &vals);
         Ok(())
@@ -103,7 +114,11 @@ pub struct EqualRadius {
 impl EqualRadius {
     /// Создаёт равенство радиусов. / Creates an equal-radius constraint.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 }
 
@@ -129,10 +144,7 @@ impl Constraint for EqualRadius {
         need_params(ctx, self.a, 3)?;
         need_params(ctx, self.b, 3)?;
         let s = safe_scale(ctx.scale);
-        let vars = [
-            ctx.layout.var_of(self.a, 2),
-            ctx.layout.var_of(self.b, 2),
-        ];
+        let vars = [ctx.layout.var_of(self.a, 2), ctx.layout.var_of(self.b, 2)];
         let vals = [1.0 / s, -1.0 / s];
         fill_block(out, &vars, &vals);
         Ok(())
@@ -168,7 +180,11 @@ pub struct EqualCurvature {
 impl EqualCurvature {
     /// Создаёт равенство кривизн. / Creates an equal-curvature constraint.
     pub fn new(a: EntityId, b: EntityId) -> Self {
-        Self { a, b, ents: SmallVec::from_slice(&[a, b]) }
+        Self {
+            a,
+            b,
+            ents: SmallVec::from_slice(&[a, b]),
+        }
     }
 
     fn kappa(r: f64) -> f64 {
@@ -203,8 +219,16 @@ impl Constraint for EqualCurvature {
         let pa = need_params(ctx, self.a, 3)?;
         let pb = need_params(ctx, self.b, 3)?;
         let s = safe_scale(ctx.scale);
-        let d1 = if pa[2].abs() > EPS_GUARD { -s / (pa[2] * pa[2]) } else { 0.0 };
-        let d2 = if pb[2].abs() > EPS_GUARD { s / (pb[2] * pb[2]) } else { 0.0 };
+        let d1 = if pa[2].abs() > EPS_GUARD {
+            -s / (pa[2] * pa[2])
+        } else {
+            0.0
+        };
+        let d2 = if pb[2].abs() > EPS_GUARD {
+            s / (pb[2] * pb[2])
+        } else {
+            0.0
+        };
         let vars = [ctx.layout.var_of(self.a, 2), ctx.layout.var_of(self.b, 2)];
         fill_block(out, &vars, &[d1, d2]);
         Ok(())

@@ -80,7 +80,7 @@ impl DecompositionCache {
         m: &Model,
         l: &ParamLayout,
     ) -> Result<Arc<Decomposition>> {
-        let (inc, comps) = structural::model_components(m)?;
+        let (inc, comps) = structural::model_components(m, l)?;
         let mut keys: Vec<u64> = Vec::with_capacity(comps.len());
         for ents in &comps {
             keys.push(component_hash(&inc, l, ents)? & !WHOLE_TAG);
@@ -187,6 +187,11 @@ fn component_hash(inc: &Incidence, l: &ParamLayout, ents: &[u32]) -> Result<u64>
                 None => return Err(ogcs_core::Error::InvalidModel("decompose: hash entity")),
             };
             h = mix(h, u64::from(li));
+        }
+        let cv = ref_at(&inc.con_vars, ci)?;
+        h = mix(h, cv.len() as u64);
+        for &v in cv {
+            h = mix(h, l.index_of(v) as u64);
         }
     }
     h = mix(h, count);

@@ -32,9 +32,7 @@
 use ogcs_core::Ids;
 use ogcs_numeric::RestartPolicy;
 
-use crate::signature::{
-    bit_at, read_header, signatures_differ, BranchSignature, HEADER_BITS,
-};
+use crate::signature::{bit_at, read_header, signatures_differ, BranchSignature, HEADER_BITS};
 
 /// Вид переворота. / Flip kind.
 ///
@@ -158,11 +156,7 @@ pub fn detect_flip(before: &BranchSignature, after: &BranchSignature) -> Option<
         orient_all = false;
     }
 
-    let kind = if same_layout
-        && n_orient.saturating_add(n_chir) > 0
-        && orient_all
-        && chir_all
-    {
+    let kind = if same_layout && n_orient.saturating_add(n_chir) > 0 && orient_all && chir_all {
         FlipKind::Mirror
     } else if same_layout && chir_changed && !orient_changed {
         FlipKind::Chirality
@@ -217,8 +211,13 @@ mod tests {
                 bits.set(HEADER_BITS.saturating_add(i));
             }
         }
+        let degenerate = BitSet::with_len(total);
         let hash = hash_bits(&bits);
-        BranchSignature { bits, hash }
+        BranchSignature {
+            bits,
+            degenerate,
+            hash,
+        }
     }
 
     #[test]

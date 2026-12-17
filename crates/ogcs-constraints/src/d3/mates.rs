@@ -149,7 +149,12 @@ pub struct InsertMate {
 impl InsertMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(axis_a: EntityId, axis_b: EntityId, flip: bool) -> Self {
-        Self { axis_a, axis_b, flip, ents: [axis_a, axis_b] }
+        Self {
+            axis_a,
+            axis_b,
+            flip,
+            ents: [axis_a, axis_b],
+        }
     }
 }
 
@@ -223,7 +228,11 @@ pub struct RevoluteMate {
 impl RevoluteMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(axis_a: EntityId, axis_b: EntityId) -> Self {
-        Self { axis_a, axis_b, ents: [axis_a, axis_b] }
+        Self {
+            axis_a,
+            axis_b,
+            ents: [axis_a, axis_b],
+        }
     }
 }
 
@@ -246,7 +255,9 @@ impl Constraint for RevoluteMate {
 
     fn residuals(&self, ctx: &EvalCtx, out: &mut [f64]) -> Result<()> {
         if out.len() < 5 {
-            return Err(ogcs_core::Error::InvalidModel("revolute mate: out too short"));
+            return Err(ogcs_core::Error::InvalidModel(
+                "revolute mate: out too short",
+            ));
         }
         insert_residuals(ctx, self.axis_a, self.axis_b, false, out);
         Ok(())
@@ -306,7 +317,11 @@ pub struct SliderMate {
 impl SliderMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(axis: EntityId, plane: EntityId) -> Self {
-        Self { axis, plane, ents: [axis, plane] }
+        Self {
+            axis,
+            plane,
+            ents: [axis, plane],
+        }
     }
 }
 
@@ -444,7 +459,12 @@ pub struct WidthMate {
 impl WidthMate {
     /// Создаёт сопряжение. / Creates the mate.
     pub fn new(a: EntityId, b: EntityId, width: Value) -> Self {
-        Self { a, b, width, ents: [a, b] }
+        Self {
+            a,
+            b,
+            width,
+            ents: [a, b],
+        }
     }
 }
 
@@ -481,7 +501,11 @@ impl Constraint for WidthMate {
         let pb = origin_of(ctx, self.b);
         let diff = pa - pb;
         let len = diff.norm();
-        let w = if len > EPS_GUARD { diff * (1.0 / len) } else { Vec3::default() };
+        let w = if len > EPS_GUARD {
+            diff * (1.0 / len)
+        } else {
+            Vec3::default()
+        };
         let vars = collect_vars(ctx, &[(self.a, 3), (self.b, 3)]);
         let ncols = vars.len();
         let mut values = zero_values(1, ncols);

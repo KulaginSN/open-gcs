@@ -39,7 +39,9 @@ use ogcs_analytic::{apply_branch, enumerate_branches, match_subsystem, propagate
 use ogcs_autodiff::{JacobianBlock, ResidualModel};
 use ogcs_branch::choose_nearest;
 use ogcs_constraints::EvalCtx;
-use ogcs_core::{Budget, CancellationToken, ConstraintId, DetMap, Error, Result, SolveStatus, Tolerances, VarId};
+use ogcs_core::{
+    Budget, CancellationToken, ConstraintId, DetMap, Error, Result, SolveStatus, Tolerances, VarId,
+};
 use ogcs_decompose::Subsystem;
 use ogcs_geometry::ParamLayout;
 use ogcs_model::Model;
@@ -162,14 +164,18 @@ impl StrategyLadder {
     /// # Ошибки / Errors
     /// Ошибок не возвращает. / Returns no errors.
     pub fn for_method(method: Method) -> Self {
-        Self { rungs: vec![method] }
+        Self {
+            rungs: vec![method],
+        }
     }
 
     /// Лестница для блока: основной метод берётся из шага плана.
     /// Ladder for a block: the primary method comes from the plan step.
     pub fn for_block(info: &BlockInfo, method: Method, _s: &Settings) -> Self {
         let _ = info;
-        Self { rungs: vec![method] }
+        Self {
+            rungs: vec![method],
+        }
     }
 
     /// Исполнить лестницу на блоке. / Run the ladder on a block.
@@ -193,12 +199,7 @@ impl StrategyLadder {
     /// # Сложность / Complexity
     /// O(попыток × итераций LM); буферы переиспользуются, без рекурсии.
     /// O(attempts × LM iterations); buffers are reused, no recursion.
-    pub fn run(
-        &self,
-        sub: &Subsystem,
-        x: &mut [f64],
-        ctx: &mut BlockCtx,
-    ) -> Result<SolveStats> {
+    pub fn run(&self, sub: &Subsystem, x: &mut [f64], ctx: &mut BlockCtx) -> Result<SolveStats> {
         if x.len() != sub.vars.len() {
             return Err(Error::InvalidModel("solver: block state length mismatch"));
         }
@@ -274,7 +275,11 @@ impl StrategyLadder {
         // Ступени 3+: численный метод с перезапусками.
         // Rungs 3+: the numerical method with restarts.
         let problem = BlockProblem::new(sub, ctx)?;
-        let extra = if ctx.settings.enable_homotopy { 1u8 } else { 0u8 };
+        let extra = if ctx.settings.enable_homotopy {
+            1u8
+        } else {
+            0u8
+        };
         let attempts_limit = ctx.settings.max_restarts.saturating_add(extra);
         let mut budget_exhausted = false;
 
@@ -289,13 +294,8 @@ impl StrategyLadder {
                     }
                 }
                 ctx.attempts = ctx.attempts.saturating_add(1);
-                let step = levenberg_marquardt(
-                    &problem,
-                    x,
-                    &mut ctx.workspace,
-                    &ctx.options,
-                    ctx.budget,
-                );
+                let step =
+                    levenberg_marquardt(&problem, x, &mut ctx.workspace, &ctx.options, ctx.budget);
                 match step {
                     Ok(s) => {
                         stats = s;

@@ -462,7 +462,7 @@ let model = ogcs_serde::from_json(text)?; // или from_binary(&bytes)?
 let mut s = Session::from_model(model);   // или s.load_model(model)
 ```
 
-Форматы: JSON (UTF-8) и бинарный. CLI определяет формат по расширению `.json`/`.ogb`;
+Форматы: JSON (UTF-8) и бинарный. CLI определяет формат по расширению `.json`/`.ogb`/`.ogcb`;
 viewer читает `.json` как JSON, всё остальное — как бинарный формат (см. `docs/VIEWER.md`).
 
 ## 14. Ошибки
@@ -481,10 +481,13 @@ viewer читает `.json` как JSON, всё остальное — как б
 
 ## 15. Привязки и инструменты
 
-- `ogcs-cli`: `solve <file> [--profile Interactive|Precise|Robust] [--threads N] [--out path]`,
-  `analyze <file> [--json]`, `bench <dir> [--repeat N]`, `convert <from> <to>`.
-  Профили регистрозависимы, `--threads > 0`, формат входа — по расширению `.json`/`.ogb`.
-  `--help` как команда не поддерживается (печатается usage, код 1).
+- `ogcs-cli`: `solve <file> [--profile Interactive|Precise|Robust] [--threads N] [--out path]
+  [--reference path] [--json]`, `analyze <file> [--json]`, `bench <dir> [--repeat N]`,
+  `convert <from> <to>`, `help`.
+  Профили регистрозависимы, `--threads > 0`, формат входа — по расширению `.json`/`.ogb`/`.ogcb`.
+  `solve` печатает краткую сводку (`status`, `DOF`, `max_residual`, `conflicts`) или JSON с `--json`.
+  Справка: `--help`/`-h`/`help` или `<команда> --help` (код 0); ошибка аргументов — код 2, ошибка
+  выполнения — код 1.
 - `ogcs-ffi-c`, `ogcs-py`, `ogcs-wasm` — обёртки над `Session` и дескрипторами; граница
   передаёт `as_u64()`/`from_u64()` и коды `Error`.
 - `ogcs-gen` — генератор тестовых моделей (`--kind sketch2d|... --entities N --constraints M

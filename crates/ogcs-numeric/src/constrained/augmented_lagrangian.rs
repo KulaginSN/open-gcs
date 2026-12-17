@@ -299,13 +299,7 @@ pub fn augmented_lagrangian(
         }
     }
     eval(p, x, &mut r)?;
-    Ok(stats(
-        total_iters,
-        norm2(&r),
-        step,
-        total_fact,
-        status,
-    ))
+    Ok(stats(total_iters, norm2(&r), step, total_fact, status))
 }
 
 #[cfg(test)]
@@ -319,7 +313,8 @@ mod tests {
         let c = HalfSpace { idx: 0, limit: 1.0 };
         let ineq: [&dyn Inequality; 1] = [&c];
         let mut x = p.start(0.0);
-        let s = augmented_lagrangian(&p, &ineq, &mut x, &AlOptions::default(), &budget(2000)).unwrap();
+        let s =
+            augmented_lagrangian(&p, &ineq, &mut x, &AlOptions::default(), &budget(2000)).unwrap();
         assert!(x[0] <= 1.0 + 1.0e-3);
         assert!((x[1] - 3.0).abs() <= 1.0e-2);
         assert!(s.residual_norm.is_finite());
@@ -330,7 +325,8 @@ mod tests {
         let p = Fixture::square();
         let ineq: [&dyn Inequality; 0] = [];
         let mut x = p.start(0.0);
-        let s = augmented_lagrangian(&p, &ineq, &mut x, &AlOptions::default(), &budget(500)).unwrap();
+        let s =
+            augmented_lagrangian(&p, &ineq, &mut x, &AlOptions::default(), &budget(500)).unwrap();
         assert_eq!(s.status, SolveStatus::Solved);
         assert!((x[0] - 2.0).abs() <= 1.0e-6);
     }

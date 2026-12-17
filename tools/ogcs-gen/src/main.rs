@@ -276,7 +276,8 @@ const DROP_BITS: u32 = 11;
 
 /// Внутренняя ошибка индексации генератора.
 /// Internal generator indexing error.
-const ERR_INDEX: &str = "внутренняя ошибка индексации генератора / internal generator indexing error";
+const ERR_INDEX: &str =
+    "внутренняя ошибка индексации генератора / internal generator indexing error";
 /// Отсутствует значение аргумента командной строки.
 /// Missing command line argument value.
 const ERR_ARG_MISSING: &str = "отсутствует значение аргумента / missing argument value";
@@ -285,7 +286,8 @@ const ERR_ARG_MISSING: &str = "отсутствует значение аргу�
 const ERR_ARG_NUMBER: &str = "аргумент не является целым числом / argument is not an integer";
 /// Неизвестный аргумент командной строки.
 /// Unknown command line argument.
-const ERR_ARG_UNKNOWN: &str = "неизвестный аргумент командной строки / unknown command line argument";
+const ERR_ARG_UNKNOWN: &str =
+    "неизвестный аргумент командной строки / unknown command line argument";
 /// Неизвестный вид модели.
 /// Unknown model kind.
 const ERR_KIND: &str = "неизвестный вид модели / unknown model kind";
@@ -297,7 +299,8 @@ const ERR_FORMAT: &str = "неизвестный формат вывода / unk
 const ERR_WRITE_FILE: &str = "не удалось записать файл модели / failed to write model file";
 /// Не удалось записать стандартный вывод.
 /// Failed to write standard output.
-const ERR_WRITE_STDOUT: &str = "не удалось записать стандартный вывод / failed to write standard output";
+const ERR_WRITE_STDOUT: &str =
+    "не удалось записать стандартный вывод / failed to write standard output";
 
 /// Вид генерируемой синтетической нагрузки.
 /// Kind of the generated synthetic workload.
@@ -401,11 +404,23 @@ pub struct GenSpec {
 /// `O(entities + constraints)`; all `for` loops are bounded by the specification
 /// and the caps, there is no recursion, parameter buffers are reused.
 pub fn generate(spec: &GenSpec) -> Model {
+    generate_with_jitter(spec, START_JITTER)
+}
+
+/// Номинальное состояние модели (без возмущения старта) в порядке раскладки.
+/// Nominal state of the model (unperturbed start) in layout order.
+pub fn nominal_state(spec: &GenSpec) -> Vec<f64> {
+    generate_with_jitter(spec, 0.0).params().to_vec()
+}
+
+/// Строит модель с возмущением стартового состояния `jitter` (доля шага решётки).
+/// Builds the model with the start perturbed by `jitter` (a fraction of the lattice step).
+fn generate_with_jitter(spec: &GenSpec, jitter: f64) -> Model {
     let mut model = Model::new();
     let mut rng = Rng::new(spec.seed);
     let outcome = match spec.kind {
-        GenKind::Sketch2D => build_sketch(&mut model, spec, &mut rng),
-        GenKind::Assembly3D => build_assembly(&mut model, spec, &mut rng),
+        GenKind::Sketch2D => build_sketch(&mut model, spec, &mut rng, jitter),
+        GenKind::Assembly3D => build_assembly(&mut model, spec, &mut rng, jitter),
         GenKind::Pathological => build_pathological(&mut model, spec, &mut rng),
     };
     if let Err(err) = outcome {
@@ -496,7 +511,10 @@ struct AxisRec {
 /// Копирует элемент по индексу с типизированной ошибкой вместо паники.
 /// Copies an element by index with a typed error instead of a panic.
 fn at<T: Copy>(slice: &[T], index: usize) -> Result<T> {
-    slice.get(index).copied().ok_or(Error::InvalidModel(ERR_INDEX))
+    slice
+        .get(index)
+        .copied()
+        .ok_or(Error::InvalidModel(ERR_INDEX))
 }
 
 /// Делит число сущностей на точки и остальные элементы (2/3 против 1/3).
@@ -628,7 +646,7 @@ fn encode3(ix: usize, iy: usize, iz: usize, side: usize, plane: usize) -> usize 
 /// совместна, а стартовое состояние возмущено на `START_JITTER`.
 /// All constraint targets hold for the unperturbed lattice, so the model is
 /// consistent while the start is perturbed by `START_JITTER`.
-fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> {
+fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng, jitter: f64) -> Result<()> {
     let n = spec.entities.min(MAX_ENTITIES);
     let m = spec.constraints.min(MAX_CONSTRAINTS);
     if n == 0 {
@@ -649,8 +667,8 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
     for k in 0..n_points {
         let row = k / cols;
         let col = k % cols;
-        let x = (col as f64) * SKETCH_STEP + START_JITTER * SKETCH_STEP * rng.sym();
-        let y = (row as f64) * SKETCH_STEP + START_JITTER * SKETCH_STEP * rng.sym();
+        let x = (col as f64) * SKETCH_STEP + jitter * SKETCH_STEP * rng.sym();
+        let y = (row as f64) * SKETCH_STEP + jitter * SKETCH_STEP * rng.sym();
         buf.clear();
         buf.push(x);
         buf.push(y);
@@ -709,7 +727,13 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
             lid,
             LineEnd::End,
         )));
-        lines.push(LineRec { a, b, horizontal, len, dir });
+        lines.push(LineRec {
+            a,
+            b,
+            horizontal,
+            len,
+            dir,
+        });
     }
 
     if lines.is_empty() {
@@ -802,7 +826,7 @@ fn build_sketch(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> 
 /// (`MATH.md` §5); цели согласованы с невозмущённой решёткой.
 /// Constraints are `Distance3`, `Parallel3`, `Perpendicular3`, `Angle3`
 /// (`MATH.md` §5); targets are consistent with the unperturbed lattice.
-fn build_assembly(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()> {
+fn build_assembly(model: &mut Model, spec: &GenSpec, rng: &mut Rng, jitter: f64) -> Result<()> {
     let n = spec.entities.min(MAX_ENTITIES);
     let m = spec.constraints.min(MAX_CONSTRAINTS);
     if n == 0 {
@@ -819,9 +843,9 @@ fn build_assembly(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()
 
     for k in 0..n_points {
         let (ix, iy, iz) = decode3(k, side, plane);
-        let x = (ix as f64) * ASSEMBLY_STEP + START_JITTER * ASSEMBLY_STEP * rng.sym();
-        let y = (iy as f64) * ASSEMBLY_STEP + START_JITTER * ASSEMBLY_STEP * rng.sym();
-        let z = (iz as f64) * ASSEMBLY_STEP + START_JITTER * ASSEMBLY_STEP * rng.sym();
+        let x = (ix as f64) * ASSEMBLY_STEP + jitter * ASSEMBLY_STEP * rng.sym();
+        let y = (iy as f64) * ASSEMBLY_STEP + jitter * ASSEMBLY_STEP * rng.sym();
+        let z = (iz as f64) * ASSEMBLY_STEP + jitter * ASSEMBLY_STEP * rng.sym();
         buf.clear();
         buf.push(x);
         buf.push(y);
@@ -859,7 +883,13 @@ fn build_assembly(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Result<()
         buf.clear();
         buf.extend_from_slice(&[theta, phi]);
         axis_ids.push(model.add_entity(EntityKind::Direction3, &buf)?);
-        axes.push(AxisRec { a, b, axis, len, dir });
+        axes.push(AxisRec {
+            a,
+            b,
+            axis,
+            len,
+            dir,
+        });
     }
 
     if axes.is_empty() {
@@ -1030,11 +1060,7 @@ fn build_pathological(model: &mut Model, spec: &GenSpec, rng: &mut Rng) -> Resul
                     model.add_constraint(ConstraintKind::Angle, &[idj, idk], &[theta])?;
                 }
                 _ => {
-                    model.add_constraint(
-                        ConstraintKind::Perpendicular,
-                        &[idj, idk],
-                        &[],
-                    )?;
+                    model.add_constraint(ConstraintKind::Perpendicular, &[idj, idk], &[])?;
                 }
             }
             continue;
@@ -1079,20 +1105,23 @@ struct Cli {
     spec: GenSpec,
     format: Format,
     out: Option<String>,
+    ref_out: Option<String>,
 }
 
 /// Разбирает целое беззнаковое значение аргумента.
 /// Parses an unsigned integer argument value.
 fn parse_usize(value: Option<&String>) -> Result<usize> {
     let text = value.ok_or(Error::InvalidModel(ERR_ARG_MISSING))?;
-    text.parse::<usize>().map_err(|_| Error::InvalidModel(ERR_ARG_NUMBER))
+    text.parse::<usize>()
+        .map_err(|_| Error::InvalidModel(ERR_ARG_NUMBER))
 }
 
 /// Разбирает 64-битное беззнаковое значение аргумента.
 /// Parses a 64-bit unsigned argument value.
 fn parse_u64(value: Option<&String>) -> Result<u64> {
     let text = value.ok_or(Error::InvalidModel(ERR_ARG_MISSING))?;
-    text.parse::<u64>().map_err(|_| Error::InvalidModel(ERR_ARG_NUMBER))
+    text.parse::<u64>()
+        .map_err(|_| Error::InvalidModel(ERR_ARG_NUMBER))
 }
 
 /// Разбирает вид модели: `sketch2d`, `assembly3d`, `pathological`.
@@ -1123,6 +1152,7 @@ fn print_usage() {
     println!("Использование / Usage:");
     println!("  ogcs-gen [--kind sketch2d|assembly3d|pathological] [--entities N]");
     println!("           [--constraints N] [--seed N] [--format json|binary] [--out PATH]");
+    println!("           [--ref-out PATH]  эталонное состояние / reference state (JSON array)");
     println!("По умолчанию / Defaults:");
     println!("  --kind sketch2d");
     println!("  --entities {DEFAULT_ENTITIES}");
@@ -1142,6 +1172,7 @@ fn parse_cli(args: &[String]) -> Result<Option<Cli>> {
     let mut kind = GenKind::Sketch2D;
     let mut format = Format::Json;
     let mut out: Option<String> = None;
+    let mut ref_out: Option<String> = None;
 
     let mut i: usize = 0;
     while let Some(arg) = args.get(i) {
@@ -1177,15 +1208,26 @@ fn parse_cli(args: &[String]) -> Result<Option<Cli>> {
                 let text = args.get(i).ok_or(Error::InvalidModel(ERR_ARG_MISSING))?;
                 out = Some(text.clone());
             }
+            "--ref-out" => {
+                i = i.saturating_add(1);
+                let text = args.get(i).ok_or(Error::InvalidModel(ERR_ARG_MISSING))?;
+                ref_out = Some(text.clone());
+            }
             _ => return Err(Error::InvalidModel(ERR_ARG_UNKNOWN)),
         }
         i = i.saturating_add(1);
     }
 
     Ok(Some(Cli {
-        spec: GenSpec { entities, constraints, seed, kind },
+        spec: GenSpec {
+            entities,
+            constraints,
+            seed,
+            kind,
+        },
         format,
         out,
+        ref_out,
     }))
 }
 
@@ -1203,8 +1245,10 @@ fn write_output(out: Option<&str>, bytes: &[u8]) -> Result<()> {
         None => {
             let stdout = std::io::stdout();
             let mut lock = stdout.lock();
-            lock.write_all(bytes).map_err(|_| Error::InvalidModel(ERR_WRITE_STDOUT))?;
-            lock.flush().map_err(|_| Error::InvalidModel(ERR_WRITE_STDOUT))
+            lock.write_all(bytes)
+                .map_err(|_| Error::InvalidModel(ERR_WRITE_STDOUT))?;
+            lock.flush()
+                .map_err(|_| Error::InvalidModel(ERR_WRITE_STDOUT))
         }
     }
 }
@@ -1223,6 +1267,15 @@ fn main() -> Result<()> {
         Some(cli) => cli,
         None => return Ok(()),
     };
+    if let Some(path) = cli.ref_out.as_deref() {
+        // Эталон: номинальное состояние в порядке раскладки, JSON-массив чисел.
+        // Reference: nominal state in layout order, a JSON array of numbers.
+        let parts: Vec<String> = nominal_state(&cli.spec)
+            .iter()
+            .map(|v| format!("{v:?}"))
+            .collect();
+        write_output(Some(path), format!("[{}]", parts.join(",")).as_bytes())?;
+    }
     let model = generate(&cli.spec);
     match cli.format {
         Format::Json => {
@@ -1243,7 +1296,12 @@ mod tests {
     use std::f64::consts::FRAC_PI_2;
 
     fn spec(kind: GenKind, entities: usize, constraints: usize, seed: u64) -> GenSpec {
-        GenSpec { entities, constraints, seed, kind }
+        GenSpec {
+            entities,
+            constraints,
+            seed,
+            kind,
+        }
     }
 
     #[test]
@@ -1278,7 +1336,11 @@ mod tests {
 
     #[test]
     fn generate_all_kinds_produce_models() {
-        for kind in [GenKind::Sketch2D, GenKind::Assembly3D, GenKind::Pathological] {
+        for kind in [
+            GenKind::Sketch2D,
+            GenKind::Assembly3D,
+            GenKind::Pathological,
+        ] {
             let m = generate(&spec(kind, 30, 40, 99));
             let bytes = to_binary(&m).unwrap();
             assert!(!bytes.is_empty());
@@ -1327,8 +1389,18 @@ mod tests {
     #[test]
     fn parse_cli_reads_all_flags() {
         let args: Vec<String> = [
-            "--kind", "assembly3d", "--entities", "10", "--constraints", "20",
-            "--seed", "123", "--format", "binary", "--out", "model.bin",
+            "--kind",
+            "assembly3d",
+            "--entities",
+            "10",
+            "--constraints",
+            "20",
+            "--seed",
+            "123",
+            "--format",
+            "binary",
+            "--out",
+            "model.bin",
         ]
         .iter()
         .map(|s| s.to_string())

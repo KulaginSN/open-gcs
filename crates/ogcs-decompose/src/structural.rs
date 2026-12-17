@@ -82,6 +82,9 @@ pub(crate) struct Incidence {
     pub ent_vars: Vec<Vec<VarId>>,
     pub constraints: Vec<ConstraintId>,
     pub con_entities: Vec<Vec<u32>>,
+    /// Переменные, от которых фактически зависит каждое ограничение.
+    /// Variables each constraint actually depends on.
+    pub con_vars: Vec<Vec<VarId>>,
     pub residual: Vec<usize>,
     pub dof: Vec<usize>,
     pub driven: Vec<bool>,
@@ -119,7 +122,7 @@ pub(crate) struct GraphIncidence {
 /// Бюджет и отмена задаются вызывающим (`ogcs-solver`): контракт не принимает `Budget`.
 /// Budget and cancellation belong to the caller (`ogcs-solver`): the contract takes no `Budget`.
 pub fn structural_decompose(m: &Model, l: &ParamLayout) -> Result<Decomposition> {
-    let (inc, comps) = model_components(m)?;
+    let (inc, comps) = model_components(m, l)?;
     let mut out = empty_decomposition();
     for ents in &comps {
         let part = decompose_component(&inc, l, ents)?;
@@ -163,7 +166,7 @@ pub(crate) fn merge_into(dst: &mut Decomposition, src: &Decomposition) {
 /// # Ошибки / Errors
 /// `InvalidModel` — ограничение ссылается на неизвестную сущность.
 /// `InvalidModel` — a constraint references an unknown entity.
-pub(crate) fn incidence(m: &Model) -> Result<Incidence> {
+pub(crate) fn incidence(m: &Model, l: &ParamLayout) -> Result<Incidence> {
     let entities: Vec<EntityId> = m.entity_ids().collect();
     let mut ent_index: DetMap<EntityId, u32> = DetMap::new();
     let mut ent_vars: Vec<Vec<VarId>> = Vec::with_capacity(entities.len());
@@ -174,6 +177,7 @@ pub(crate) fn incidence(m: &Model) -> Result<Incidence> {
 
     let mut constraints = Vec::new();
     let mut con_entities = Vec::new();
+    let mut con_vars = Vec::new();
     let mut residual = Vec::new();
     let mut dof = Vec::new();
     let mut driven = Vec::new();
@@ -190,7 +194,11 @@ pub(crate) fn incidence(m: &Model) -> Result<Incidence> {
         for &e in c.entities() {
             let idx = match ent_index.get(&e) {
                 Some(&i) => i,
-                None => return Err(Error::InvalidModel("decompose: unknown entity in constraint")),
+                None => {
+                    return Err(Error::InvalidModel(
+                        "decompose: unknown entity in constraint",
+                    ))
+                }
             };
             es.push(idx);
         }
@@ -204,8 +212,16 @@ pub(crate) fn incidence(m: &Model) -> Result<Incidence> {
                 (kinds.len() as u32).saturating_sub(1)
             }
         };
+        let mut cv = c.dependency_vars(l);
+        let mut deduped: Vec<VarId> = Vec::with_capacity(cv.len());
+        for v in cv.drain(..) {
+            if !deduped.contains(&v) {
+                deduped.push(v);
+            }
+        }
         constraints.push(cid);
         con_entities.push(es);
+        con_vars.push(deduped);
         residual.push(c.residual_count());
         dof.push(c.dof_removed());
         driven.push(c.is_driven());
@@ -219,6 +235,7 @@ pub(crate) fn incidence(m: &Model) -> Result<Incidence> {
         ent_vars,
         constraints,
         con_entities,
+        con_vars,
         residual,
         dof,
         driven,
@@ -234,7 +251,8 @@ pub(crate) fn incidence(m: &Model) -> Result<Incidence> {
 /// `InvalidModel` — ограничение ссылается на неизвестную сущность.
 /// `InvalidModel` — a constraint references an unknown entity.
 pub(crate) fn model_graph_incidence(m: &Model) -> Result<GraphIncidence> {
-    let inc = incidence(m)?;
+    let l = m.layout();
+    let inc = incidence(m, &l)?;
     Ok(GraphIncidence {
         entities: inc.entities,
         constraints: inc.constraints,
@@ -311,8 +329,8 @@ pub(crate) fn uf_find(parent: &mut [u32], v: u32) -> u32 {
 }
 
 /// Модель → инцидентность и компоненты. / Model → incidence and components.
-pub(crate) fn model_components(m: &Model) -> Result<(Incidence, Vec<Vec<u32>>)> {
-    let inc = incidence(m)?;
+pub(crate) fn model_components(m: &Model, l: &ParamLayout) -> Result<(Incidence, Vec<Vec<u32>>)> {
+    let inc = incidence(m, l)?;
     let comps = entity_components(inc.entities.len(), &inc.con_entities);
     Ok((inc, comps))
 }
@@ -353,12 +371,13 @@ pub(crate) fn decompose_component(
     }
 
     let mut col_var: Vec<VarId> = Vec::new();
-    let mut ranges: Vec<(usize, usize)> = Vec::with_capacity(ents.len());
     for &e in ents {
         let vars = ref_at(&inc.ent_vars, e as usize)?;
-        let start = col_var.len();
         col_var.extend_from_slice(vars);
-        ranges.push((start, col_var.len()));
+    }
+    let mut col_of_var: DetMap<VarId, usize> = DetMap::new();
+    for (i, &v) in col_var.iter().enumerate() {
+        col_of_var.insert(v, i);
     }
 
     let mut con_cols: Vec<Vec<usize>> = Vec::with_capacity(cons.len());
@@ -366,13 +385,18 @@ pub(crate) fn decompose_component(
     for (li, &ci) in cons.iter().enumerate() {
         let mut cols: Vec<usize> = Vec::new();
         for &e in ref_at(&inc.con_entities, ci as usize)?.iter() {
-            let le = match local.get(&e) {
-                Some(&v) => v as usize,
-                None => return Err(Error::InvalidModel("decompose: entity outside component")),
-            };
-            let (s, t) = at(&ranges, le)?;
-            for c in s..t {
-                cols.push(c);
+            if !local.contains_key(&e) {
+                return Err(Error::InvalidModel("decompose: entity outside component"));
+            }
+        }
+        for &v in ref_at(&inc.con_vars, ci as usize)?.iter() {
+            match col_of_var.get(&v) {
+                Some(&c) => cols.push(c),
+                None => {
+                    return Err(Error::InvalidModel(
+                        "decompose: constraint variable outside component",
+                    ))
+                }
             }
         }
         cols.sort();
@@ -594,7 +618,7 @@ fn block_kind(inc: &Incidence, cons: &[u32], eqs_local: &[usize]) -> Result<Subs
         }
         match ref_at(&inc.hint, ci)? {
             Some(h) => match &first {
-                None => first = Some(h.clone()),
+                None => first = Some(*h),
                 Some(f) => {
                     if discriminant(f) != discriminant(h) {
                         same = false;
@@ -621,10 +645,11 @@ fn block_kind(inc: &Incidence, cons: &[u32], eqs_local: &[usize]) -> Result<Subs
 /// # Математика / Math
 /// `MATH.md` §13, §19: O(E√V); структурный DOF = n_var − |matching|.
 /// `MATH.md` §13, §19: O(E√V); structural DOF = n_var − |matching|.
-pub(crate) fn max_matching(
-    adj: &[Vec<usize>],
-    n_cols: usize,
-) -> Result<(Vec<Option<usize>>, Vec<Option<usize>>)> {
+/// Паросочетание: `pair_u[r] = Some(c)`, `pair_v[c] = Some(r)`.
+/// Matching: `pair_u[r] = Some(c)`, `pair_v[c] = Some(r)`.
+type Matching = (Vec<Option<usize>>, Vec<Option<usize>>);
+
+pub(crate) fn max_matching(adj: &[Vec<usize>], n_cols: usize) -> Result<Matching> {
     let n_rows = adj.len();
     let inf = usize::MAX;
     let mut pair_u: Vec<Option<usize>> = vec![None; n_rows];
@@ -686,11 +711,7 @@ pub(crate) fn max_matching(
                     match at(&pair_v, v)? {
                         None => {
                             let mut col = v;
-                            loop {
-                                let r = match s_rows.pop() {
-                                    Some(r) => r,
-                                    None => break,
-                                };
+                            while let Some(r) = s_rows.pop() {
                                 s_pos.pop();
                                 let prev = at(&pair_u, r)?;
                                 *ref_mut_at(&mut pair_u, r)? = Some(col);

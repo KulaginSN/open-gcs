@@ -106,8 +106,8 @@ fn read_value<T: DeserializeOwned>(r: &mut dyn Read) -> Result<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
     use serde::Deserialize;
+    use std::io::Cursor;
 
     #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
     struct Entry {

@@ -59,7 +59,9 @@ pub fn damped_newton(
 ) -> Result<SolveStats> {
     let (n, m) = dims(p, x)?;
     if !opt.tol.is_finite() || opt.tol <= 0.0 {
-        return Err(Error::InvalidModel("numeric: damped newton tolerance must be positive"));
+        return Err(Error::InvalidModel(
+            "numeric: damped newton tolerance must be positive",
+        ));
     }
     if n == 0 {
         return Ok(stats(0, 0.0, 0.0, 0, SolveStatus::Solved));

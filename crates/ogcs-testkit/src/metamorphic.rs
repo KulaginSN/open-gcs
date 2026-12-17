@@ -213,7 +213,9 @@ fn apply_all(m: &mut Model, t: &Xform) {
     let mut ids: Vec<_> = m.entity_ids().collect();
     ids.sort();
     for id in ids {
-        let Some(kind) = entity_kind(m, id) else { continue };
+        let Some(kind) = entity_kind(m, id) else {
+            continue;
+        };
         let r = m.layout().entity_range(id);
         spans.push((kind, r.start, r.end));
     }
@@ -289,9 +291,7 @@ fn scale_slot(ps: &mut [f64], index: usize, k: f64) {
 /// Frame rotation about Z: `q ← normalize(q_z ⊗ q)` (`MATH.md` §7, D-015).
 fn spin_frame(ps: &mut [f64], angle: f64) {
     let Some(q) = ps.get_mut(3..7) else { return };
-    let (Some(&w), Some(&x), Some(&y), Some(&z)) =
-        (q.first(), q.get(1), q.get(2), q.get(3))
-    else {
+    let (Some(&w), Some(&x), Some(&y), Some(&z)) = (q.first(), q.get(1), q.get(2), q.get(3)) else {
         return;
     };
     let half = 0.5 * angle;

@@ -77,7 +77,9 @@ impl Registry {
     /// Body mates, equations, inequalities and wrappers need extra data (component
     /// references, a `Program`, bounds) and are constructed directly.
     pub fn builtin() -> Self {
-        let mut r = Self { factories: DetMap::new() };
+        let mut r = Self {
+            factories: DetMap::new(),
+        };
         for kind in [
             ConstraintKind::Coincident,
             ConstraintKind::Distance,
@@ -127,11 +129,7 @@ impl Registry {
     ///
     /// # Ошибки / Errors
     /// `InvalidModel` при неизвестном виде. / `InvalidModel` for an unknown kind.
-    pub fn create(
-        &self,
-        kind: ConstraintKind,
-        a: &ConstraintArgs,
-    ) -> Result<Box<dyn Constraint>> {
+    pub fn create(&self, kind: ConstraintKind, a: &ConstraintArgs) -> Result<Box<dyn Constraint>> {
         let f = self
             .factories
             .get(&kind)
@@ -175,7 +173,9 @@ fn coincident_from_targets(e: &[EntityId], targets: &[f64]) -> Result<d2::coinci
         [] => Ok(Coincident2::new(e[0], e[1])),
         [t] if *t == 0.0 => Ok(Coincident2::at_line_end(e[0], e[1], LineEnd::Start)),
         [t] if *t == 1.0 => Ok(Coincident2::at_line_end(e[0], e[1], LineEnd::End)),
-        _ => Err(Error::InvalidModel("coincident: unsupported endpoint selector")),
+        _ => Err(Error::InvalidModel(
+            "coincident: unsupported endpoint selector",
+        )),
     }
 }
 
@@ -189,53 +189,66 @@ impl ConstraintFactory for BuiltinFactory {
         if e.len() != expected_arity(self.kind) {
             return Err(Error::InvalidModel("constraint arity mismatch"));
         }
-        let value = || args.value.ok_or(Error::InvalidModel("constraint value missing"));
+        let value = || {
+            args.value
+                .ok_or(Error::InvalidModel("constraint value missing"))
+        };
         let c: Box<dyn Constraint> = match self.kind {
             ConstraintKind::Coincident => Box::new(coincident_from_targets(e, &args.targets)?),
-            ConstraintKind::Distance => {
-                Box::new(d2::distance::Distance2::new(e[0], e[1], d2::distance::Value::Const(value()?)))
-            }
-            ConstraintKind::Angle => {
-                Box::new(d2::angle::Angle2::new(e[0], e[1], d2::distance::Value::Const(value()?), true))
-            }
+            ConstraintKind::Distance => Box::new(d2::distance::Distance2::new(
+                e[0],
+                e[1],
+                d2::distance::Value::Const(value()?),
+            )),
+            ConstraintKind::Angle => Box::new(d2::angle::Angle2::new(
+                e[0],
+                e[1],
+                d2::distance::Value::Const(value()?),
+                true,
+            )),
             ConstraintKind::Horizontal => Box::new(d2::orientation::Horizontal2::new(e[0])),
             ConstraintKind::Vertical => Box::new(d2::orientation::Vertical2::new(e[0])),
             ConstraintKind::Parallel => Box::new(d2::orientation::Parallel2::new(e[0], e[1])),
             ConstraintKind::Perpendicular => {
                 Box::new(d2::orientation::Perpendicular2::new(e[0], e[1]))
             }
-            ConstraintKind::Tangent => {
-                Box::new(d2::tangent::Tangent2::new(e[0], e[1], d2::tangent::TangentSide::Auto))
-            }
+            ConstraintKind::Tangent => Box::new(d2::tangent::Tangent2::new(
+                e[0],
+                e[1],
+                d2::tangent::TangentSide::Auto,
+            )),
             ConstraintKind::Concentric => Box::new(d2::concentric::Concentric2::new(e[0], e[1])),
             ConstraintKind::EqualLength => Box::new(d2::equal::EqualLength::new(e[0], e[1])),
             ConstraintKind::EqualRadius => Box::new(d2::equal::EqualRadius::new(e[0], e[1])),
-            ConstraintKind::EqualCurvature => {
-                Box::new(d2::equal::EqualCurvature::new(e[0], e[1]))
-            }
-            ConstraintKind::Symmetric => {
-                Box::new(d2::symmetric::Symmetric2::new(e[0], e[1], e[2]))
-            }
+            ConstraintKind::EqualCurvature => Box::new(d2::equal::EqualCurvature::new(e[0], e[1])),
+            ConstraintKind::Symmetric => Box::new(d2::symmetric::Symmetric2::new(e[0], e[1], e[2])),
             ConstraintKind::Midpoint => Box::new(d2::midpoint::Midpoint2::new(e[0], e[1], e[2])),
-            ConstraintKind::Radius => {
-                Box::new(d2::radius::Radius::new(e[0], d2::distance::Value::Const(value()?)))
-            }
-            ConstraintKind::Diameter => {
-                Box::new(d2::radius::Diameter::new(e[0], d2::distance::Value::Const(value()?)))
-            }
-            ConstraintKind::ArcLength => {
-                Box::new(d2::length::ArcLength::new(e[0], d2::distance::Value::Const(value()?)))
-            }
+            ConstraintKind::Radius => Box::new(d2::radius::Radius::new(
+                e[0],
+                d2::distance::Value::Const(value()?),
+            )),
+            ConstraintKind::Diameter => Box::new(d2::radius::Diameter::new(
+                e[0],
+                d2::distance::Value::Const(value()?),
+            )),
+            ConstraintKind::ArcLength => Box::new(d2::length::ArcLength::new(
+                e[0],
+                d2::distance::Value::Const(value()?),
+            )),
             ConstraintKind::Fix => {
                 if args.targets.is_empty() {
                     return Err(Error::InvalidModel("Fix2 requires target values"));
                 }
-                Box::new(d2::fix::Fix2::new(e[0], d2::fix::FixMode::Full, &args.targets))
+                Box::new(d2::fix::Fix2::new(
+                    e[0],
+                    d2::fix::FixMode::Full,
+                    &args.targets,
+                ))
             }
-            ConstraintKind::Collinear => {
-                Box::new(d2::orientation::Collinear2::new(e[0], e[1]))
+            ConstraintKind::Collinear => Box::new(d2::orientation::Collinear2::new(e[0], e[1])),
+            ConstraintKind::Coincident3 => {
+                Box::new(crate::d3::coincident::Coincident3::new(e[0], e[1]))
             }
-            ConstraintKind::Coincident3 => Box::new(crate::d3::coincident::Coincident3::new(e[0], e[1])),
             ConstraintKind::Distance3 => Box::new(crate::d3::distance::Distance3::new(
                 e[0],
                 e[1],
@@ -277,7 +290,10 @@ mod tests {
     fn registry_builtin_creates_coincident_normal() {
         let r = Registry::builtin();
         let id = eids(2);
-        let args = ConstraintArgs { entities: id.clone(), ..Default::default() };
+        let args = ConstraintArgs {
+            entities: id.clone(),
+            ..Default::default()
+        };
         let c = r.create(ConstraintKind::Coincident, &args).unwrap();
         assert_eq!(c.kind(), ConstraintKind::Coincident);
         assert_eq!(c.entities(), id.as_slice());
@@ -290,9 +306,14 @@ mod tests {
         assert!(r.contains(ConstraintKind::Parallel));
         // Повторная регистрация тем же встроенным видом не ломает реестр.
         // Re-registering the same built-in kind keeps the registry consistent.
-        r.register(Box::new(super::BuiltinFactory { kind: ConstraintKind::Parallel }));
+        r.register(Box::new(super::BuiltinFactory {
+            kind: ConstraintKind::Parallel,
+        }));
         let id = eids(2);
-        let args = ConstraintArgs { entities: id, ..Default::default() };
+        let args = ConstraintArgs {
+            entities: id,
+            ..Default::default()
+        };
         assert!(r.create(ConstraintKind::Parallel, &args).is_ok());
     }
 
@@ -307,7 +328,10 @@ mod tests {
     fn registry_arity_mismatch_errors() {
         let r = Registry::builtin();
         let id = eids(1);
-        let args = ConstraintArgs { entities: id, ..Default::default() };
+        let args = ConstraintArgs {
+            entities: id,
+            ..Default::default()
+        };
         assert!(r.create(ConstraintKind::Coincident, &args).is_err());
     }
 
@@ -315,7 +339,11 @@ mod tests {
     fn registry_missing_value_errors() {
         let r = Registry::builtin();
         let id = eids(2);
-        let args = ConstraintArgs { entities: id, value: None, ..Default::default() };
+        let args = ConstraintArgs {
+            entities: id,
+            value: None,
+            ..Default::default()
+        };
         assert!(r.create(ConstraintKind::Distance, &args).is_err());
     }
 }

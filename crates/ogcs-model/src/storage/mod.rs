@@ -12,9 +12,9 @@
 //! Хранилища модели: SoA переменных и арены с индексами.
 //! Model stores: the variable SoA and indexed arenas.
 
-/// SoA-хранилище переменных. / The variable SoA store.
-pub mod soa;
-/// Хранилище сущностей с индексами. / The entity store with indexes.
-pub mod entity_store;
 /// Хранилище ограничений с индексом. / The constraint store with an index.
 pub mod constraint_store;
+/// Хранилище сущностей с индексами. / The entity store with indexes.
+pub mod entity_store;
+/// SoA-хранилище переменных. / The variable SoA store.
+pub mod soa;

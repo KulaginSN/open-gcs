@@ -116,7 +116,12 @@ mod tests {
         let a_body = ba.insert(BodyTag);
         let b_body = ba.insert(BodyTag);
         let mate = ca.insert(ConstraintTag);
-        let empty = Assembly { root: a_body, bodies: vec![a_body, b_body], mates: vec![mate], ..Assembly::default() };
+        let empty = Assembly {
+            root: a_body,
+            bodies: vec![a_body, b_body],
+            mates: vec![mate],
+            ..Assembly::default()
+        };
         assert_eq!(empty.mates().count(), 0);
         let resolved = Assembly {
             root: a_body,
@@ -124,6 +129,9 @@ mod tests {
             mates: vec![mate],
             mate_pairs: vec![(a_body, b_body, mate)],
         };
-        assert_eq!(resolved.mates().collect::<Vec<_>>(), vec![(a_body, b_body, mate)]);
+        assert_eq!(
+            resolved.mates().collect::<Vec<_>>(),
+            vec![(a_body, b_body, mate)]
+        );
     }
 }

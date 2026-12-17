@@ -115,7 +115,9 @@ pub fn velocities(j: &Csr, driver_rates: &[f64], qdot: &mut [f64]) -> Result<()>
         return Err(Error::InvalidModel("kinematics: qdot length mismatch"));
     }
     if driver_rates.len() > v.n_rows {
-        return Err(Error::InvalidModel("kinematics: driver rates length mismatch"));
+        return Err(Error::InvalidModel(
+            "kinematics: driver rates length mismatch",
+        ));
     }
     let mut rhs = vec![0.0f64; v.n_rows];
     for (i, &r) in driver_rates.iter().enumerate() {
@@ -155,7 +157,9 @@ pub fn accelerations(j: &Csr, jdot: &Csr, qdot: &[f64], qddot: &mut [f64]) -> Re
         return Err(Error::InvalidModel("kinematics: jdot size mismatch"));
     }
     if qdot.len() != v.n_cols || qddot.len() != v.n_cols {
-        return Err(Error::InvalidModel("kinematics: state derivative length mismatch"));
+        return Err(Error::InvalidModel(
+            "kinematics: state derivative length mismatch",
+        ));
     }
     for &x in qdot.iter() {
         if !x.is_finite() {
@@ -258,7 +262,9 @@ fn min_norm_solve(v: &CsrView<'_>, rhs: &[f64], out: &mut [f64]) -> Result<()> {
     spmv_t(v, &y, out)?;
     for x in out.iter() {
         if !x.is_finite() {
-            return Err(Error::InvalidModel("kinematics: non-finite velocity solution"));
+            return Err(Error::InvalidModel(
+                "kinematics: non-finite velocity solution",
+            ));
         }
     }
     Ok(())

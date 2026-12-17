@@ -121,7 +121,11 @@ impl StagnationDetector {
             let mut k = self.history.len().saturating_sub(DIVERGING_RUN);
             while k.saturating_add(1) < self.history.len() {
                 let a = self.history.get(k).copied().unwrap_or(0.0);
-                let b = self.history.get(k.saturating_add(1)).copied().unwrap_or(0.0);
+                let b = self
+                    .history
+                    .get(k.saturating_add(1))
+                    .copied()
+                    .unwrap_or(0.0);
                 if b <= a {
                     growing = false;
                     break;

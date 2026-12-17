@@ -19,7 +19,7 @@
 
 use ogcs_core::{DetMap, EntityId, Error, Result};
 
-use crate::pipeline::{Stage, StageOutcome, SolveCtx};
+use crate::pipeline::{SolveCtx, Stage, StageOutcome};
 use crate::settings::{tolerances_for, Settings};
 
 /// Стадия подготовки. / Preparation stage.
@@ -113,8 +113,18 @@ pub fn prepare(ctx: &mut SolveCtx) -> Result<()> {
         crate::warm_start::warm_start(&mut ctx.x, prev, &dirty);
     }
 
-    ctx.result.signature =
-        crate::verify_stage::signature_of(model, &ctx.layout, &ctx.x)?;
+    // Подпись «до» берётся из эталона, если он задан; иначе из стартового состояния.
+    // The "before" signature comes from the reference if given; otherwise from the start state.
+    let sig_x: &[f64] = match ctx.reference.as_deref() {
+        Some(r) => {
+            if r.len() != ctx.x.len() {
+                return Err(Error::InvalidModel("solver: reference length mismatch"));
+            }
+            r
+        }
+        None => &ctx.x,
+    };
+    ctx.result.signature = crate::verify_stage::signature_of(model, &ctx.layout, sig_x)?;
     Ok(())
 }
 
